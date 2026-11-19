@@ -73,7 +73,7 @@ pmj-desktop = { path = "crates/pmj-desktop" }
 pmj-gamemodes = { path = "crates/pmj-gamemodes" }
 pmj-shared = { path = "crates/pmj-shared" }
 positive_tool_rs = { git = "https://gitlab.com/TW0hank0/positive_tool_rs.git", rev = "4467e45d" }
-rand = "=0.10.3"
+rand = "=0.10.4"
 rayon = "=1.12.0"
 serde = { version = "=1.0.229", features = ["derive", "serde_derive"] }
 serde_json = "=1.0.154"
