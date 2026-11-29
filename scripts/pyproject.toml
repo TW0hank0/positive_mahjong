@@ -23,7 +23,7 @@ dependencies = [
     "blake3==1.0.11",
     "colorama==0.4.6",
     "mistune==3.4.0",
-    "pydantic==2.14.3",
+    "pydantic==2.14.4",
     "python-gitlab==8.6.0",
     "requests==2.34.2",
     "rich==15.0.0",
