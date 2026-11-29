@@ -86,7 +86,7 @@ tungstenite = {
         "rustls-tls-webpki-roots",
     ]
 }
-url = "=2.5.8"
+url = "=2.5.9"
 wasm-bindgen = { version = "=0.2.130" }
 zip = "=9.6.0"
 
