@@ -29,7 +29,7 @@ clap = { version = "=4.6.10", features = ["derive"] }
 console_error_panic_hook = { version = "=0.1.7" }
 crossbeam = "=0.8.5"
 dirs = "=7.0.0"
-godot = { version = "=0.5.5", features = ["api-4-6"] }
+godot = { version = "=0.5.6", features = ["api-4-6"] }
 iced = {
     version = "=0.14.0",
     features = [
