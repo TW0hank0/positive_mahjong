@@ -13,6 +13,7 @@
 # 您應該已經收到一份 GNU Affero 通用公共授權條款副本。
 # 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
+import datetime
 import hashlib
 import json
 import os
@@ -38,8 +39,12 @@ IGNORED_PATHS: list[str] = [
     util.fix_path("website_build", "files", "tree"),
 ]
 SKIP_PREV_ARTIFACTS: bool = True
+LINK_TO_PREV_ARTIFACT: bool = True
+"""Link to github release artifact url"""
 GH_PAGES_BASE_URL: str = "https://tw0hank0.github.io/positive_mahjong/"
-ARTIFACTS_LIST_FILE: str = "releases-artifacts-list.json"
+ARTIFACTS_LIST_FILENAME: str = "releases-artifacts-list.json"
+ARTIFACTS_LIST_VERSION: str = "3"
+"""Change when scheme change"""
 TYPE_HINT_RUST_TARGETS = Literal[
     "aarch64-pc-windows-msvc",
     "x86_64-pc-windows-msvc",
@@ -49,7 +54,8 @@ TYPE_HINT_RUST_TARGETS = Literal[
     "aarch64-unknown-linux-gnu",
 ]
 TYPE_HINT_RELEASE_ARTIFACTS = dict[
-    TYPE_HINT_RUST_TARGETS, dict[Literal["sha256", "blake3"], str]
+    TYPE_HINT_RUST_TARGETS,
+    dict[Literal["sha256", "blake3", "gh_release", "filename"], str],
 ]
 TYPE_HINT_ARTIFACTS_LIST = dict[
     str | Literal["list_version"],
@@ -97,24 +103,8 @@ FILES_PAGE_TEMPLATE = """\
     </body>
 </html>
 """
-DOWNLOAD_PAGE_TEMPLATE = """<!doctype html>
-<!--
- SPDX-License-Identifier: AGPL-3.0-only
- 著作權所有 (C) 2026 TW0hank0
-
- 本檔案屬於 positive_mahjong 專案的一部分。
- 專案儲存庫：https://gitlab.com/TW0hank0/positive_mahjong
-
- 本程式為自由軟體：您可以根據自由軟體基金會發佈的 GNU Affero 通用公共授權條款
- 第 3 版（僅此版本）重新發佈及/或修改本程式。
-
- 本程式的發佈是希望它能發揮功用，但不提供任何擔保；
- 甚至沒有隱含的適銷性或特定目的適用性擔保。詳見 GNU Affero 通用公共授權條款。
-
- 您應該已經收到一份 GNU Affero 通用公共授權條款副本。
- 如果沒有，請參見 <https://www.gnu.org/licenses/>。
--->
-
+DOWNLOAD_PAGE_TEMPLATE = """\
+<!doctype html>
 <html lang="zh-TW">
     <head>
         <meta charset="UTF-8" />
@@ -142,6 +132,8 @@ DOWNLOAD_PAGE_TEMPLATE = """<!doctype html>
     </body>
 </html>
 """
+
+util.init()
 
 
 class VarStore:
@@ -179,18 +171,35 @@ def main():
         nav_template_content = f.read()
     build_root = util.fix_path("website_build")
     if os.path.exists(build_root) is True:
+        print(f"Path {build_root} is exists ...", end="")
         if os.path.isdir(build_root) is True:
+            print("is folder ...", end="")
             shutil.rmtree(build_root)
         elif os.path.isfile(build_root) is True:
+            print("is file ...", end="")
             os.remove(build_root)
         else:
-            print("build_root already exists and is not file or dir!")
+            raise RuntimeError("build_root already exists and is not file or dir!")
+        print("Removed")
+
+    def copytree_ignore(src: str, names: list[str], /) -> list[str]:
+        ignored_names = []
+        for name in names:
+            full_name = os.path.join(src, name)
+            if (
+                name in IGNORED_PATHS
+                or full_name in IGNORED_PATHS
+                or os.path.relpath(full_name, util.fix_path()) in IGNORED_PATHS
+            ):
+                ignored_names.append(name)
+        del full_name, name
+        return ignored_names
+
     shutil.copytree(website_root_path, build_root, ignore=copytree_ignore)
-    if os.path.exists(util.fix_path("artifacts")) is False:
-        os.mkdir(util.fix_path("artifacts"))
-    build_artifacts_list(commit_info=commit_info)
+    del copytree_ignore
+    links = build_artifacts_list(commit_info)
     os.mkdir(os.path.join(build_root, "files"))
-    build_files_page(os.path.join(build_root, "files"))
+    build_files_page(os.path.join(build_root, "files"), links)
     if SKIP_PREV_ARTIFACTS is False:
         build_download_page(build_root)
     process_dir(
@@ -206,7 +215,7 @@ def main():
 def build_download_page(build_root: str):
     dy_vars = {}
     dy_vars["VERSION"] = util.get_version()
-    with open(util.fix_path("artifacts", ARTIFACTS_LIST_FILE), "r") as f:
+    with open(util.fix_path("artifacts", ARTIFACTS_LIST_FILENAME), "r") as f:
         i_artifacts_list: dict[str, ArtifactList | dict] = json.load(f)
     artifacts_list = {}
     for iprev_key, iprev_value in i_artifacts_list.items():
@@ -239,15 +248,17 @@ def build_download_page(build_root: str):
         f.write(download_page)
 
 
-def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> None:
+def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> dict[str, str]:
+    version = util.get_version()
+    links = {}
     # download prev
     if SKIP_PREV_ARTIFACTS is False:
-        req_url = f"{GH_PAGES_BASE_URL}files/tree/artifacts/{ARTIFACTS_LIST_FILE}"
+        req_url = f"{GH_PAGES_BASE_URL}files/tree/artifacts/{ARTIFACTS_LIST_FILENAME}"
         print(f"{req_url=}")
         prev_artifacts_list = requests.get(req_url)
-        del req_url
         prev_artifacts_list.raise_for_status()
         i_prev_list: TYPE_HINT_ARTIFACTS_LIST = prev_artifacts_list.json()
+        del prev_artifacts_list, req_url
         prev_list = {}
         for iprev_key, iprev_value in i_prev_list.items():
             if iprev_key == "list_version":
@@ -258,32 +269,39 @@ def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> None:
                 )
         print(f"{prev_list=}")
         for release_id, arelease in prev_list.items():
-            if release_id == "list_version":
+            if release_id == "list_version":  # in fact: key is not exists here
                 continue
             if arelease.is_released is True:
                 arelease_artifcats: TYPE_HINT_RELEASE_ARTIFACTS = (
                     arelease.release_artifacts
                 )
                 for ara_hashes in arelease_artifcats.values():
-                    file_req_url = f"{GH_PAGES_BASE_URL}files/hash/sha256/{ara_hashes['sha256']}/file"
-                    print(f"{file_req_url=}")
-                    ara_file_resp = requests.get(file_req_url)
-                    ara_file_resp.raise_for_status()
-                    fname_req_url = f"{GH_PAGES_BASE_URL}files/hash/sha256/{ara_hashes['sha256']}/filename.txt"
-                    print(f"{fname_req_url=}")
-                    ara_fname_resp = requests.get(fname_req_url)
-                    ara_fname_resp.raise_for_status()
-                    with open(
-                        util.fix_path(
-                            "artifacts",
-                            "history",
-                            release_id,
-                            "sha256",
-                            ara_hashes["sha256"],
-                            ara_fname_resp.content.decode(),  # file name
-                        )
-                    ) as f:
-                        shutil.copyfileobj(ara_file_resp.raw, f)
+                    # file_req_url = f"{GH_PAGES_BASE_URL}files/hash/sha256/{ara_hashes['sha256']}/file"
+                    file_req_url = ara_hashes["gh_release"]
+                    ara_filename = ara_hashes["filename"]
+                    print(f"{file_req_url=}", end="")
+                    if LINK_TO_PREV_ARTIFACT is True:
+                        links[ara_filename] = file_req_url
+                    else:
+                        ara_file_resp = requests.get(file_req_url)
+                        ara_file_resp.raise_for_status()
+                        # fname_req_url = f"{GH_PAGES_BASE_URL}files/hash/sha256/{ara_hashes['sha256']}/filename.txt"
+                        # print(f"{fname_req_url=}")
+                        # ara_fname_resp = requests.get(fname_req_url)
+                        # ara_fname_resp.raise_for_status()
+                        # ara_filename = ara_fname_resp.content.decode()
+                        with open(
+                            util.fix_path(
+                                "artifacts",
+                                "history",
+                                release_id,
+                                "sha256",
+                                ara_hashes["sha256"],
+                                ara_filename,
+                            )
+                        ) as f:
+                            shutil.copyfileobj(ara_file_resp.raw, f)
+            del arelease_artifcats, ara_hashes, file_req_url, ara_file_resp
             for aca_id in arelease.ci_tests.values():
                 for aca_hashes in aca_id.values():
                     req_url = f"{GH_PAGES_BASE_URL}files/hash/sha256/{aca_hashes['sha256']}/file"
@@ -309,9 +327,9 @@ def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> None:
                         )
                     ) as f:
                         shutil.copyfileobj(ara_file_resp.raw, f)
-    # gen new list
-    version = util.get_version()
-    if SKIP_PREV_ARTIFACTS is True:
+        ## Gen new list
+        new_list = prev_list
+    else:
         new_list = {
             "1": ArtifactList(
                 is_released=False,
@@ -320,28 +338,36 @@ def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> None:
                 release_artifacts={},
             ),
         }
-    else:
-        new_list = prev_list
     # prepare file list
     files_list: TYPE_HINT_RELEASE_ARTIFACTS = {}
+    dt = datetime.datetime.now(datetime.UTC).date()
+    gh_release_tag = f"ci-v{util.get_version()}+{dt.month}_{dt.day}-{util.CommitInfo.get_from_git().sha}"
+    del dt
     for file in util.list_files(
         util.fix_path("artifacts"),
         ignores=[
             util.fix_path("artifacts", "history"),
-            util.fix_path("artifacts", ARTIFACTS_LIST_FILE),
+            util.fix_path("artifacts", ARTIFACTS_LIST_FILENAME),
         ],
     ):
         for target in RUST_TARGETS:
             if target in file:
                 with open(file, "rb") as f:
                     filedata = f.read()
+                gh_release_url = (
+                    "https://"
+                    + f"github.com/{util.OWNER_NAME}/{util.PROJECT_NAME}/releases/download/"
+                    + f"{gh_release_tag}/{os.path.basename(file)}"
+                )
                 files_list[target] = {
                     "sha256": hashlib.sha256(filedata).hexdigest(),
                     "blake3": blake3.blake3(filedata).hexdigest(),
+                    "gh_release": gh_release_url,
+                    "filename": os.path.basename(file),
                 }
                 break
         else:
-            print(f"unknown target, file: {file}")
+            print(f"unknown target: {file=}")
     lastest_num = max(list(new_list.keys()))
     if new_list[lastest_num].is_released is True:
         new_list[str(int(lastest_num) + 1)] = ArtifactList(
@@ -362,26 +388,12 @@ def build_artifacts_list(commit_info: util.CommitInfo | None = None) -> None:
     new_list_json = {}
     for key, value in new_list.items():
         new_list_json[key] = json.loads(value.model_dump_json(indent=4))
-    # list version
-    new_list_json["list_version"] = "2"
+    new_list_json["list_version"] = ARTIFACTS_LIST_VERSION
     with open(
-        util.fix_path("artifacts", ARTIFACTS_LIST_FILE), "w", encoding="utf-8"
+        util.fix_path("artifacts", ARTIFACTS_LIST_FILENAME), "w", encoding="utf-8"
     ) as f:
         json.dump(new_list_json, f, indent=4)
-
-
-def copytree_ignore(src: str, names: list[str], /) -> list[str]:
-    ignored_names = []
-    for name in names:
-        full_name = os.path.join(src, name)
-        if (
-            name in IGNORED_PATHS
-            or full_name in IGNORED_PATHS
-            or os.path.relpath(full_name, util.fix_path()) in IGNORED_PATHS
-        ):
-            ignored_names.append(name)
-    del full_name
-    return ignored_names
+    return links
 
 
 class FilesPageIncludeFile:
@@ -390,12 +402,12 @@ class FilesPageIncludeFile:
         self.path_rel_project = os.path.relpath(os.path.abspath(path), util.fix_path())
         self.rename = rename
 
-    def hash_name_sha256(self) -> str:
+    def hash_sha256(self) -> str:
         with open(self.abs_path, "rb") as f:
             filehash = hashlib.sha256(data=f.read())
         return filehash.hexdigest()
 
-    def hash_name_blake3(self) -> str:
+    def hash_blake3(self) -> str:
         with open(self.abs_path, "rb") as f:
             filehash = blake3.blake3(f.read())
         return filehash.hexdigest()
@@ -413,13 +425,14 @@ class FilesPageIncludeFile:
 
 
 class MappingInfo(pydantic.BaseModel):
-    raw: dict[str, dict[Literal["blake3", "sha256"], str]]
-    tree: dict[str, dict[Literal["blake3", "sha256"], str]]
-    blake3: list[str]
-    sha256: list[str]
+    raw: dict[str, str]
+    tree: dict[str, str]
+    blake3: dict[str, str]
+    sha256: dict[str, str]
+    uid: dict[str, dict[Literal["sha256", "blake3", "filename"], str]]  # unique id
 
 
-def build_files_page(dir_path: str):
+def build_files_page(dir_path: str, links: dict[str, str]):
     include_files: list[FilesPageIncludeFile] = [
         FilesPageIncludeFile(util.fix_path("LICENSE.txt")),
         FilesPageIncludeFile(util.fix_path("README.md")),
@@ -467,96 +480,54 @@ def build_files_page(dir_path: str):
             ]
         )
     files_summary = ""
-    os.mkdir(os.path.join(dir_path, "raw"))
-    os.mkdir(os.path.join(dir_path, "tree"))
-    os.mkdir(os.path.join(dir_path, "hash"))
-    mapping_info = MappingInfo(raw={}, tree={}, sha256=[], blake3=[])
+    os.mkdir(os.path.join(dir_path, "uid"))
+    mapping_info = MappingInfo(raw={}, tree={}, sha256={}, blake3={}, uid={})
     for include_file in include_files:
+        uid = f"{include_file.hash_blake3()}_-_{include_file.hash_sha256()}"
         print(
-            f"{Fore.CYAN}Processing{Fore.RESET} {include_file.abs_path}" + ""
-            if include_file.rename is None
-            else f"{Fore.LIGHTBLACK_EX}->{Fore.RESET} {include_file.rename}"
+            f"{Fore.CYAN}Processing{Fore.RESET} {include_file.abs_path}"
+            + (
+                ""
+                if include_file.rename is None
+                else f"{Fore.LIGHTBLACK_EX}->{Fore.RESET} {include_file.rename}"
+            )
         )
-        for cto in [
-            (os.path.join(dir_path, "raw", include_file.raw_name())),
-            (os.path.join(dir_path, "tree", include_file.path_rel_project)),
-            (
-                os.path.join(
-                    dir_path, "hash", "sha256", include_file.hash_name_sha256(), "file"
-                )
-            ),
-            (
-                os.path.join(
-                    dir_path, "hash", "blake3", include_file.hash_name_blake3(), "file"
-                )
-            ),
-        ]:
-            print(f"  to {Fore.LIGHTBLACK_EX}->{Fore.RESET} {cto}")
-            os.makedirs(os.path.dirname(cto), exist_ok=True)
-            _ = shutil.copy2(include_file.abs_path, cto)
-        # reduce disk usage
-        os.remove(os.path.join(dir_path, "raw", include_file.raw_name()))
-        os.mkdir(os.path.join(dir_path, "raw", include_file.raw_name()))
-        with open(
-            os.path.join(dir_path, "raw", include_file.raw_name(), "index.html"), "w"
-        ) as f:
-            f.write(f"""<!DOCTYPE html>
-    <html>
-        <head>
-            <meta http-equiv="refresh" content="0; url=/files/hash/sha256/{include_file.hash_name_sha256()}/file">
-            <title>重定向中...</title>
-        </head>
-        <body>
-            <p>如果沒有自動跳轉，請<a href="/files/hash/sha256/{include_file.hash_name_sha256()}/file">點擊這裡跳轉到 /files/hash/sha256/{include_file.hash_name_sha256()}/file</a></p>
-            <script>
-                window.location.href = "/files/hash/sha256/{include_file.hash_name_sha256()}/file";
-            </script>
-        </body>
-</html>""")
-        for filename_path in [
-            os.path.join(
-                dir_path,
-                "hash",
-                "sha256",
-                include_file.hash_name_sha256(),
-                "filename.txt",
-            ),
-            os.path.join(
-                dir_path,
-                "hash",
-                "blake3",
-                include_file.hash_name_blake3(),
-                "filename.txt",
-            ),
-        ]:
-            with open(
-                filename_path,
-                "w",
-            ) as f:
-                _ = f.write(
-                    os.path.basename(include_file.abs_path)
-                    if include_file.rename is None
-                    else include_file.rename
-                )
-        files_summary = (
-            files_summary
-            + f"""
+        print(f"  uid {Fore.LIGHTBLACK_EX}->{Fore.RESET} {uid}")
+        cto = os.path.join(dir_path, "uid", uid)
+        print(f"  to {Fore.LIGHTBLACK_EX}->{Fore.RESET} {cto}")
+        os.makedirs(os.path.dirname(cto), exist_ok=True)
+        _ = shutil.copy2(include_file.abs_path, cto)
+        files_summary += f"""
         <div class="dlable-file">
-          <a href="./tree/{include_file.path_rel_project}" target="_blank" download>{os.path.basename(include_file.abs_path) if include_file.rename is None else include_file.rename}</a>
+          <a href="./uid/{uid}" target="_blank" download>
+          {os.path.basename(include_file.abs_path) if include_file.rename is None else include_file.rename}
+          </a>
         </div>"""
-        )
-        mapping_info.blake3.append(include_file.hash_name_blake3())
-        mapping_info.sha256.append(include_file.hash_name_sha256())
-        mapping_info.tree[include_file.path_rel_project] = {
-            "blake3": include_file.hash_name_blake3(),
-            "sha256": include_file.hash_name_sha256(),
+        b3 = include_file.hash_blake3()
+        sha256 = include_file.hash_sha256()
+        mapping_info.blake3[b3] = uid
+        mapping_info.sha256[sha256] = uid
+        mapping_info.tree[include_file.path_rel_project.replace("\\", "/")] = uid
+        mapping_info.raw[include_file.raw_name()] = uid
+        mapping_info.uid[uid] = {
+            "sha256": sha256,
+            "blake3": b3,
+            "filename": os.path.basename(include_file.abs_path)
+            if include_file.rename is None
+            else include_file.rename,
         }
-        mapping_info.raw[include_file.raw_name()] = {
-            "blake3": include_file.hash_name_blake3(),
-            "sha256": include_file.hash_name_sha256(),
-        }
-    with open(os.path.join(dir_path, "mapping.json"), "w") as f:
+    del b3, sha256
+    with open(os.path.join(dir_path, "mapping.json"), mode="w") as f:
         _ = f.write(mapping_info.model_dump_json(indent=4))
+    files_summary += "<hr />"
+    for filename, url in links.items():
+        print(f"Processing link. {filename=} {url=}")
+        files_summary += f"""
+        <div class="dlable-file">
+          <a href="{url}" target="_blank" download>
+          {filename}
+          </a>
+        </div>"""
     replaced_template = FILES_PAGE_TEMPLATE.replace(
         "{{$DY_VAR_FILES_SUMMARY$}}", files_summary
     )

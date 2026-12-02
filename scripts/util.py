@@ -42,7 +42,7 @@ cache_version: dict[Literal["file_workspace", "file_package", "cargo"], str | No
 }
 
 
-def init():
+def init() -> None:
     if os.path.exists(fix_path("artifacts")) is False:
         os.mkdir(fix_path("artifacts"))
 
