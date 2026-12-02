@@ -18,42 +18,23 @@
 
 <https://docs.astral.sh/uv/>。
 
-#### cargo-deny
+#### 其他工具
 
-`cargo install cargo-deny`
-
-#### cargo-about
-
-`cargo install --locked cargo-about --features="cli"`
-
-#### cargo-vet
-
-`cargo install --locked cargo-vet`
-
-#### tombi
-
-Toml formatter and linter.
-
-`uv tool install tombi`
-
-#### reuse-tool
-
-`uv tool install reuse[charset-normalizer]`
-
-#### mdbook
-
-用於說明文件。
-
-`cargo install --locked mdbook`
+其他工具請使用 `mise install` 安裝。
 
 ### AI/LLM
 
+如欲使用 AI，則 AI 為開發過程，不該出現在最終程式碼。
+
+所有使用 AI/LLM 的內容皆須經人類檢查與披露。
+
 #### 禁止
 
-純 AI/LLM 生成的程式碼。
+AI/LLM 生成的程式碼。
 
 #### 允許
 
-使用 AI/LLM 搜尋資料。
-
-**所有使用 AI/LLM 的內容皆須經人類檢查與披露。**
+- 使用 AI/LLM 搜尋資料
+- 使用 AI 協助閱讀理解程式碼/結構
+- 使用 AI 進行 Review/Check
+- AI issue（需確認內容正確）

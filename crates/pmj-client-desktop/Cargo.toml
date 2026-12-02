@@ -21,6 +21,9 @@ rust-version.workspace = true
 repository = { workspace = true }
 license = { workspace = true }
 
+[features]
+default = []
+
 [[bin]]
 name = "pmj-client-desktop"
 path = "src/main.rs"
@@ -37,6 +40,3 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 tungstenite = { workspace = true }
 url = { workspace = true }
-
-[features]
-default = []
