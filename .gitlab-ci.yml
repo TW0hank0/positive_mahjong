@@ -14,8 +14,8 @@
 # 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 stages:
   - sync
+image: git:2
 default:
-  image: git:2
   before_script:
     - curl -s https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer | bash
     # 啟動 SSH Agent 並載入安全檔案中的私鑰
