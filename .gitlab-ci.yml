@@ -29,6 +29,7 @@ default:
     # 設定 Bot 身份
     - git config --global user.email "TW0hank0@noreply.codeberg.org"
     - git config --global user.name "sync-bot-TW0hank0"
+    - git switch $CI_COMMIT_BRANCH
 
 sync_to_github:
   stage: sync
