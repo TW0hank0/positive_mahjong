@@ -5,3 +5,4 @@ root = true
 charset = utf-8
 # Apply LF line endings to all files
 end_of_line = lf
+insert_final_newline = true

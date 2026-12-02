@@ -6,26 +6,18 @@
 			"initialization_options": {
 				"cargo": { "features": [], "extraArgs": [] },
 				"files": {
-					"excludeDirs": [],
 					"exclude": [
-						"**/*.md",
-						"**/*.html",
-						"**/*.yaml",
-						"**/*.css",
-						"**/*.hbs",
-						"**/*.json",
-						"**/*.py",
-						"**/*.yaml"
+						"docs",
+						"website",
+						"README.md",
+						"CHANGELOG.md",
+						"ROADMAP.md",
+						"TODO.md",
+						"scripts",
+						"CONTRIBUTING.md",
+						"READMEs"
 					]
-				},
-				"excludeGlobs": ["**/*.md",
-				"**/*.html",
-				"**/*.yaml",
-				"**/*.css",
-				"**/*.hbs",
-				"**/*.json",
-				"**/*.py",
-				"**/*.yaml"]
+				}
 			}
 		}
 	},

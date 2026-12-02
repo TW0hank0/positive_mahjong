@@ -22,6 +22,9 @@ repository = { workspace = true }
 license = { workspace = true }
 build = "build.rs"
 
+[features]
+default = []
+
 [[bin]]
 name = "pmj-desktop-installer"
 path = "src/installer.rs"
@@ -38,6 +41,3 @@ zip = { workspace = true }
 
 [build-dependencies]
 zip = { workspace = true }
-
-[features]
-default = []

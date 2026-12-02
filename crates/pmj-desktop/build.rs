@@ -41,24 +41,28 @@ fn main() {
         }
     }
     if ENABLE_DESKTOP_ZIP {
-        let desktop_zip_name_template = "positive_mahjong-desktop-v{version}-{target}.zip";
         let project_dir = target_dir.parent().unwrap()// project/target/release
             .parent().unwrap() // project/target
             .parent().unwrap() // project
         ;
         let target_triple = env::var("TARGET").unwrap();
-        let desktop_zip_name = desktop_zip_name_template
+        let desktop_zip_name_prefix = format!("positive_mahjong-desktop-v{}", PROJECT_VERSION);
+        let desktop_zip_name_suffix = format!("-{}.zip", target_triple);
+        /* let desktop_zip_name = desktop_zip_name_template
             .replace("{version}", PROJECT_VERSION)
-            .replace("{target}", &target_triple);
-        let desktop_zip_path = project_dir.join(desktop_zip_name);
-        if fs::exists(&desktop_zip_path).unwrap_or(false) {
-            fs::copy(desktop_zip_path.clone(), out_file.clone()).ok();
-            println!(
-                "Desktop Zip file copied from `{}` to `{}`",
-                desktop_zip_path.display(),
-                out_file.display()
-            );
-            return;
+            .replace("{target}", &target_triple); */
+        for entry_r in fs::read_dir(project_dir).unwrap() {
+            let entry = entry_r.unwrap();
+            let filename=entry.file_name().into_string().unwrap();
+            if filename.contains(&desktop_zip_name_prefix) && filename.contains(&desktop_zip_name_suffix) {
+                fs::copy(entry.path(), &out_file).ok();
+                println!(
+                    "Desktop Zip file copied from `{}` to `{}`",
+                    entry.path().display(),
+                    out_file.display()
+                );
+                return;
+            }
         }
     }
     let file = fs::OpenOptions::new()

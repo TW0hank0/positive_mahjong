@@ -2,6 +2,11 @@
 
 lockfile_version = 3
 
+[[tools."cargo:cargo-about"]]
+version = "0.8.4"
+backend = "cargo:cargo-about"
+specifiers = ["0.8.4"]
+
 [[tools."cargo:cargo-deny"]]
 version = "0.20.2"
 backend = "cargo:cargo-deny"
@@ -11,6 +16,11 @@ specifiers = ["0.20.2"]
 version = "0.19.6"
 backend = "cargo:cargo-msrv"
 specifiers = ["0.19.6"]
+
+[[tools."cargo:cargo-vet"]]
+version = "0.10.2"
+backend = "cargo:cargo-vet"
+specifiers = ["0.10.2"]
 
 [[tools."cargo:eza"]]
 version = "0.23.5"
@@ -27,3 +37,30 @@ version = "2.6.8"
 aube = { path = ".mise/locks/npm-biomejs-biome/2.6.8", digest = "sha256:10ffb2e3dfb58f754834589343a3cc8f91e1ba1d82663c0e71c7bce06eb15b06" }
 backend = "npm:@biomejs/biome"
 specifiers = ["2.6.8"]
+
+[[tools."pypi:reuse"]]
+version = "6.3.0"
+backend = "pypi:reuse"
+specifiers = ["6.3.0"]
+uv = { path = ".mise/locks/pypi-reuse/6.3.0~01232d35", digest = "sha256:2bd938ba2534536ae010708c71e706b71aa14ea7cf2f22bb81545172d98b529f" }
+
+[tools."pypi:reuse".options]
+extras = "charset-normalizer"
+
+[[tools."pypi:ruff"]]
+version = "0.17.6"
+backend = "pypi:ruff"
+specifiers = ["0.17.6"]
+uv = { path = ".mise/locks/pypi-ruff/0.17.6", digest = "sha256:330d4454a8622b8aa60ccda8abb556e509886edfe33d9619824e90c5698e64d6" }
+
+[[tools."pypi:tombi"]]
+version = "1.11.3"
+backend = "pypi:tombi"
+specifiers = ["1.11.3"]
+uv = { path = ".mise/locks/pypi-tombi/1.11.3", digest = "sha256:a51e187d80f37f719fbdb68fcc7f14ac7994a131919e5e7eada42225ecad93a7" }
+
+[[tools."pypi:ty"]]
+version = "0.0.115"
+backend = "pypi:ty"
+specifiers = ["0.0.115"]
+uv = { path = ".mise/locks/pypi-ty/0.0.115", digest = "sha256:b6882c35396a50b9b02b9aa2eb060b88523a01131c0ee0571757e18fe95f7e92" }

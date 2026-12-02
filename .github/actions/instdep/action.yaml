@@ -37,7 +37,7 @@ runs:
         sudo apt-get install -y libfontconfig1-dev pkg-config gcc musl-tools clang
 
     - name: Install mold
-      uses: rui314/setup-mold@da13e0b42e392e3a45d1215033a2270b849d7d36  # main
+      uses: rui314/setup-mold@da13e0b42e392e3a45d1215033a2270b849d7d36 # main
       with:
         make-default: false
 
@@ -82,7 +82,7 @@ runs:
       if: runner.os == 'Linux'
 
     - name: Install go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: stable
         cache: false
@@ -92,10 +92,9 @@ runs:
         go install github.com/google/addlicense@latest
         echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
-    # cargo-about can not install by mise cause faetures flag
-    - name: install cargo-about
-      run: cargo install cargo-about --locked --features=cli
-      shell: bash
+    # - name: install cargo-about
+    #   run: cargo install cargo-about --locked --features=cli
+    #   shell: bash
     - name: use mise action
       uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
 
@@ -107,7 +106,7 @@ runs:
         uv sync
         cd ..
     - name: restore third-party license cache
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: third-party-license
       with:
         path: |
@@ -138,13 +137,6 @@ runs:
         cargo deny --version
         mdbook --version
         eza --version
-    - name: install reuse-tool, tombi, ruff and ty using uv
-      shell: bash
-      run: |
-        uv tool install ruff
-        uv tool install ty
-        uv tool install reuse[charset-normalizer]
-        uv tool install tombi
     - name: list files with eza
       shell: bash
       run: eza --tree .
