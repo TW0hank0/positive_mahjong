@@ -7,6 +7,9 @@ version = "0.8.4"
 backend = "cargo:cargo-about"
 specifiers = ["0.8.4"]
 
+[[tools."cargo:cargo-about".options]]
+features = "cli"
+
 [[tools."cargo:cargo-deny"]]
 version = "0.20.2"
 backend = "cargo:cargo-deny"
