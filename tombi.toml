@@ -29,6 +29,7 @@ include = [
     "rust-toolchain.toml",
     "tombi.toml",
     "REUSE.toml",
+    "mise.toml",
 ]
 exclude = [
     "**/.venv/**",
