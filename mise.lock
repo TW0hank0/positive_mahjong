@@ -3,9 +3,9 @@
 lockfile_version = 3
 
 [[tools."cargo:cargo-about"]]
-version = "0.8.4"
+version = "0.9.3"
 backend = "cargo:cargo-about"
-specifiers = ["0.8.4"]
+specifiers = ["0.9.3"]
 
 [tools."cargo:cargo-about".options]
 features = "cli"

@@ -18,7 +18,7 @@
 "cargo:cargo-deny" = "0.22.2"
 "cargo:mdbook" = "0.5.4"
 "cargo:cargo-msrv" = "0.19.6"
-"cargo:cargo-about" = { version = "0.8.4", features = "cli" }
+"cargo:cargo-about" = { version = "0.9.3", features = "cli" }
 "cargo:eza" = "0.23.5"
 "cargo:cargo-vet" = "0.10.2"
 "npm:@biomejs/biome" = "2.6.8"
