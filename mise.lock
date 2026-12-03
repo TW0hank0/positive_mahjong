@@ -11,9 +11,9 @@ specifiers = ["0.8.4"]
 features = "cli"
 
 [[tools."cargo:cargo-deny"]]
-version = "0.20.2"
+version = "0.22.2"
 backend = "cargo:cargo-deny"
-specifiers = ["0.20.2"]
+specifiers = ["0.22.2"]
 
 [[tools."cargo:cargo-msrv"]]
 version = "0.19.6"
