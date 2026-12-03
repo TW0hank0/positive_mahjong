@@ -7,7 +7,7 @@ version = "0.8.4"
 backend = "cargo:cargo-about"
 specifiers = ["0.8.4"]
 
-[[tools."cargo:cargo-about".options]]
+[tools."cargo:cargo-about".options]
 features = "cli"
 
 [[tools."cargo:cargo-deny"]]
@@ -45,7 +45,7 @@ specifiers = ["2.6.8"]
 version = "6.3.0"
 backend = "pypi:reuse"
 specifiers = ["6.3.0"]
-uv = { path = ".mise/locks/pypi-reuse/6.3.0~01232d35", digest = "sha256:2bd938ba2534536ae010708c71e706b71aa14ea7cf2f22bb81545172d98b529f" }
+uv = { path = ".mise/locks/pypi-reuse/6.3.0~01232d35", digest = "sha256:2f9804fda635a06b5ee1601654789d9dc746e044ecc110b571383895333b5748" }
 
 [tools."pypi:reuse".options]
 extras = "charset-normalizer"
@@ -54,16 +54,16 @@ extras = "charset-normalizer"
 version = "0.17.6"
 backend = "pypi:ruff"
 specifiers = ["0.17.6"]
-uv = { path = ".mise/locks/pypi-ruff/0.17.6", digest = "sha256:330d4454a8622b8aa60ccda8abb556e509886edfe33d9619824e90c5698e64d6" }
+uv = { path = ".mise/locks/pypi-ruff/0.17.6", digest = "sha256:07c68723f7cb0c6a9a1ff422cf02b6437385471c97884987728af2a5b0dcee97" }
 
 [[tools."pypi:tombi"]]
 version = "1.11.3"
 backend = "pypi:tombi"
 specifiers = ["1.11.3"]
-uv = { path = ".mise/locks/pypi-tombi/1.11.3", digest = "sha256:a51e187d80f37f719fbdb68fcc7f14ac7994a131919e5e7eada42225ecad93a7" }
+uv = { path = ".mise/locks/pypi-tombi/1.11.3", digest = "sha256:833ca0be7892fa9c879810d5392ba80eb94df85a3b837fc7fbe488acf23bff65" }
 
 [[tools."pypi:ty"]]
 version = "0.0.115"
 backend = "pypi:ty"
 specifiers = ["0.0.115"]
-uv = { path = ".mise/locks/pypi-ty/0.0.115", digest = "sha256:b6882c35396a50b9b02b9aa2eb060b88523a01131c0ee0571757e18fe95f7e92" }
+uv = { path = ".mise/locks/pypi-ty/0.0.115", digest = "sha256:cae74d89e715155701f4e078a54a805d541268eebb77389aae50810ab4fe5d6b" }
