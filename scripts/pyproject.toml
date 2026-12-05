@@ -24,7 +24,7 @@ dependencies = [
     "colorama==0.4.6",
     "mistune==3.4.0",
     "pydantic==2.14.4",
-    "python-gitlab==9.0.0",
+    "python-gitlab==9.0.1",
     "requests==2.34.2",
     "rich==15.0.0",
     "typer==0.29.3",
