@@ -23,6 +23,6 @@
 "cargo:cargo-vet" = "0.10.2"
 "npm:@biomejs/biome" = "2.6.9"
 "pypi:ruff" = "0.17.6"
-"pypi:ty" = "0.0.115"
+"pypi:ty" = "1.2.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
 "pypi:tombi" = "1.11.3"
