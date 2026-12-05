@@ -38,18 +38,14 @@ jobs:
           - ubuntu-26.04-arm
           # x86_64
           - windows-latest
+          # Disable cause some tool doesn't support it
           # arm64
-          - windows-11-arm
+          #- windows-11-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: ./.github/actions/instdep
 
-      # - name: build ThirdPartyLicense
-      #   run: |
-      #     cd scripts
-      #     uv run build_license.py
-      #     cd ..
       - name: Save Cache ThirdPartyLicense
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -72,8 +68,9 @@ jobs:
           - ubuntu-26.04-arm
           # x86_64
           - windows-latest
+          # Disable cause some tool doesn't support it
           # arm64
-          - windows-11-arm
+          #- windows-11-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -103,7 +100,7 @@ jobs:
         run: |
           cargo deny fetch
           cargo deny check
-  build_client_desktop:
+  build-desktop:
     runs-on: ${{ matrix.os }}
     needs:
       - make-cache
@@ -117,15 +114,16 @@ jobs:
           - ubuntu-26.04-arm
           # x86_64
           - windows-latest
+          # Disable cause some tool doesn't support it
           # arm64
-          - windows-11-arm
+          #- windows-11-arm
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: ./.github/actions/instdep
       - run: cargo check # ensure toolchain is installed
         shell: bash
-      - name: use build script
+      - name: Run build script
         env:
           CARGO_BUILD_JOBS: 1  # 限制為單線程，避免 OOM Killer
         run: |
@@ -137,9 +135,9 @@ jobs:
         with:
           name: desktop-${{ runner.os }}-${{ runner.arch }}
           path: artifacts
-  release_artifacts:
+  release-artifacts:
     needs:
-      - build_client_desktop
+      - build-desktop
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -167,9 +165,9 @@ jobs:
           cd scripts
           uv run releases.py
           cd ..
-  deploy_with_artifacts:
+  deploy-with-artifacts:
     needs:
-      - build_client_desktop
+      - build-desktop
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
