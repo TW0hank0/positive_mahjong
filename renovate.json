@@ -3,6 +3,7 @@
 	"extends": ["config:best-practices", "security:minimumReleaseAgeCrate","security:openssf-scorecard", "security:minimumReleaseAgePypi"],
 	"automerge": false,
 	"labels": ["dep-update"],
+	"allowedPostUpgradeCommands": true,
 	"packageRules": [
 		{
 			"automerge": false,
