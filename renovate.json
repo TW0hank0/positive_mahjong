@@ -1,6 +1,6 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:best-practices", "security:minimumReleaseAgeCrate"],
+	"extends": ["config:best-practices", "security:minimumReleaseAgeCrate","security:openssf-scorecard", "security:minimumReleaseAgePypi"],
 	"automerge": false,
 	"labels": ["dep-update"],
 	"packageRules": [
@@ -12,7 +12,15 @@
 			"rangeStrategy": "pin",
 			"matchPackageNames": ["*"],
 			"groupName": null
-		}
+		},
+		{
+			      "matchManagers": ["mise"],
+									      "postUpgradeTasks": {
+										          "commands": ["mise lock"],
+												          "fileFilters": ["mise.lock"],
+														          "installTools": { "mise": {} ,"uv":{}}
+																        }
+												}
 	],
 	"timezone": "Asia/Taipei"
 }
