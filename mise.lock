@@ -63,7 +63,6 @@ specifiers = ["1.11.3"]
 uv = { path = ".mise/locks/pypi-tombi/1.11.3", digest = "sha256:833ca0be7892fa9c879810d5392ba80eb94df85a3b837fc7fbe488acf23bff65" }
 
 [[tools."pypi:ty"]]
-version = "0.0.115"
+version = "1.2.0"
 backend = "pypi:ty"
-specifiers = ["0.0.115"]
-uv = { path = ".mise/locks/pypi-ty/0.0.115", digest = "sha256:cae74d89e715155701f4e078a54a805d541268eebb77389aae50810ab4fe5d6b" }
+specifiers = ["1.2.0"]
