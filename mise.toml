@@ -25,4 +25,4 @@
 "pypi:ruff" = "0.17.6"
 "pypi:ty" = "1.2.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
-"pypi:tombi" = "1.11.3"
+"pypi:tombi" = "1.11.4"
