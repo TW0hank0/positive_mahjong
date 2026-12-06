@@ -17,7 +17,7 @@
 			      "matchManagers": ["mise"],
 									      "postUpgradeTasks": {
 										          "commands": ["mise lock"],
-												          "fileFilters": ["mise.lock"],
+												          "fileFilters": ["mise.lock", ".mise/**"],
 														          "installTools": { "mise": {} ,"uv":{}}
 																        }
 												}
