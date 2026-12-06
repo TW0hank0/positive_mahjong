@@ -36,10 +36,10 @@ backend = "cargo:mdbook"
 specifiers = ["0.5.4"]
 
 [[tools."npm:@biomejs/biome"]]
-version = "2.6.9"
-aube = { path = ".mise/locks/npm-biomejs-biome/2.6.9", digest = "sha256:443cfe910409179e11059cdb05bb2a4761d499b95f2101b9215366caa55c7913" }
+version = "2.6.10"
+aube = { path = ".mise/locks/npm-biomejs-biome/2.6.10", digest = "sha256:e1a7dbd209cf595188b14473ced9899fc62fabeb4d9eccedd99a0afb87777a1c" }
 backend = "npm:@biomejs/biome"
-specifiers = ["2.6.9"]
+specifiers = ["2.6.10"]
 
 [[tools."pypi:reuse"]]
 version = "6.3.0"
@@ -66,4 +66,4 @@ uv = { path = ".mise/locks/pypi-tombi/1.11.4", digest = "sha256:c4f274f41b87d6f0
 version = "1.0.0"
 backend = "pypi:ty"
 specifiers = ["1.0.0"]
-uv = { path = ".mise/locks/pypi-ty/1.0.0", digest = "sha256:32a287e503aec33467eb5e6df533ed5ae590f490e1ea6bce096c97b1170ecfd4" }
+uv = { path = ".mise/locks/pypi-ty/1.0.0", digest = "sha256:2fa3e3f6465c46e19dc85b333e655f4325398bdf9a6340772f322dc6f0efdaac" }
