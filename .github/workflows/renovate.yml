@@ -45,4 +45,4 @@ jobs:
           RENOVATE_REPOSITORIES: TW0hank0/positive_mahjong
           LOG_LEVEL: debug
         with:
-          renovate-version: full
+          renovate-image: ghcr.io/renovatebot/renovate@sha256:e28320765d52290985d440e1c3cf35bbabc838b88ab28035e5c49cb24272face
