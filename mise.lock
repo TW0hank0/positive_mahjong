@@ -11,9 +11,9 @@ specifiers = ["0.9.3"]
 features = "cli"
 
 [[tools."cargo:cargo-deny"]]
-version = "0.22.2"
+version = "0.22.3"
 backend = "cargo:cargo-deny"
-specifiers = ["0.22.2"]
+specifiers = ["0.22.3"]
 
 [[tools."cargo:cargo-msrv"]]
 version = "0.19.6"
@@ -66,3 +66,4 @@ uv = { path = ".mise/locks/pypi-tombi/1.11.4", digest = "sha256:c4f274f41b87d6f0
 version = "1.0.0"
 backend = "pypi:ty"
 specifiers = ["1.0.0"]
+uv = { path = ".mise/locks/pypi-ty/1.0.0", digest = "sha256:32a287e503aec33467eb5e6df533ed5ae590f490e1ea6bce096c97b1170ecfd4" }
