@@ -44,5 +44,6 @@ jobs:
           # 若有多個專案可用空格隔開，如 'owner/repo1 owner/repo2'
           RENOVATE_REPOSITORIES: TW0hank0/positive_mahjong
           LOG_LEVEL: debug
+          RENOVATE_ALLOWED_COMMANDS: '["mise lock"]'
         with:
           renovate-image: ghcr.io/renovatebot/renovate@sha256:e28320765d52290985d440e1c3cf35bbabc838b88ab28035e5c49cb24272face
