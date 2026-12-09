@@ -16,8 +16,7 @@
 use std::{fmt::Display, fs, io, path::PathBuf, sync::mpsc, thread};
 
 use iced::{
-    self, Length, Task, Widget,
-    widget::{Column, Row, Stack, button, rule, scrollable, space, text},
+    self, Length, Task, Widget, widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
 };
 use tracing::{debug, error, info, trace, warn};
 
@@ -52,6 +51,7 @@ fn main() {
 #[derive(Debug)]
 enum Scenes {
     Welcome,
+    License,
     InstSummary,
     Install(Option<mpsc::Receiver<InstState>>),
     Installed,
@@ -67,7 +67,8 @@ impl Scenes {
     } */
     pub fn next(&self) -> Self {
         match self {
-            Self::Welcome => Self::InstSummary,
+            Self::Welcome => Self::License,
+            Self::License=>Self::InstSummary,
             Self::InstSummary => Self::Install(None),
             Self::Install(_) => {
                 panic!("call Scenes::Install.next()")
@@ -82,7 +83,8 @@ impl Scenes {
             Scenes::Welcome => {
                 panic!("call Scenes::Welcome.prev()")
             }
-            Scenes::InstSummary => Scenes::Welcome,
+            Self::License=>Self::Welcome,
+            Scenes::InstSummary => Scenes::License,
             Self::Install(_) => Self::InstSummary,
             Scenes::Installed => {
                 panic!("call Scenes::Installed.prev()")
@@ -99,10 +101,12 @@ enum Message {
     StartInstall,
     UpdateInstallState,
     ToastUpdate,
+    LicenseToggle(bool),
 }
 #[derive(Debug, Clone)]
 struct InstSettings {
     location: PathBuf,
+    agree_license: bool,
 }
 impl Default for InstSettings {
     fn default() -> Self {
@@ -110,6 +114,7 @@ impl Default for InstSettings {
             location: dirs::executable_dir()
                 .unwrap_or(dirs::config_local_dir().unwrap())
                 .join(PROJECT_NAME),
+            agree_license:false,
         }
     }
 }
@@ -162,6 +167,9 @@ impl PmjInstaller {
     pub fn update(&mut self, message: Message) -> iced::Task<Message> {
         trace!("update: message={:?}", message);
         match message {
+            Message::LicenseToggle(is_checked) => {
+                self.inst_settings.agree_license=is_checked;
+            }
             Message::ToastUpdate => {
                 self.toast.process();
                 return Task::done(Message::ToastUpdate);
@@ -229,6 +237,14 @@ impl PmjInstaller {
                     .boxed(),
                 )
             }
+            Scenes::License => (
+                String::from("協議"),
+                Column::with_children([
+                    text("請閱讀協議：").boxed(),
+                    scrollable(text(shared::LICENSE_TEXT).size(14)).boxed(),
+                    checkbox(self.inst_settings.agree_license).label("我已閱讀並同意上述協議").on_toggle(Message::LicenseToggle).boxed(),
+                ]).padding(5).spacing(10).boxed()
+            ),
             Scenes::InstSummary => (
                 String::from("安裝總覽"),
                 text(format!(
