@@ -16,7 +16,7 @@
 use std::{fmt::Display, fs, io, path::PathBuf, sync::mpsc, thread};
 
 use iced::{
-    self, Element, Length, Task,
+    self, Length, Task, Widget,
     widget::{Column, Row, Stack, button, rule, scrollable, space, text},
 };
 use tracing::{debug, error, info, trace, warn};
@@ -35,7 +35,7 @@ fn main() {
         iced::application(PmjInstaller::new, PmjInstaller::update, PmjInstaller::view)
             .window(iced_window_settings())
             .settings(iced_app_settings(MEMBER_NAME))
-            .default_font(FONT_NOTO_SANS_REG)
+            .font(FONT_NOTO_SANS_REG)
             .title(PmjInstaller::title)
             .theme(PmjInstaller::theme)
             .run();
@@ -213,41 +213,35 @@ impl PmjInstaller {
         }
         Task::none()
     }
-    pub fn view(&self) -> Element<'_, Message, iced::Theme, iced::Renderer> {
-        let mut layout: Vec<Element<'_, Message, iced::Theme, iced::Renderer>> = Vec::new();
-        let btn_exitable = !self.installing;
+    pub fn view(&self) -> impl iced::Widget<Message> {
         let mut btn_continueable = true;
         let mut btn_backable = true;
-        let page_title: String;
-        let mut content: Vec<Element<'_, Message, iced::Theme, iced::Renderer>> = Vec::new();
-        match self.scene {
+        let (page_title, content) = match self.scene {
             Scenes::Welcome => {
                 btn_backable = false;
-                page_title = format!("{} v{} 安裝程式", PROJECT_NAME, PROJECT_VERSION);
-                content.push(
+                (
+                    format!("{} v{} 安裝程式", PROJECT_NAME, PROJECT_VERSION),
                     text(format!(
                         "這是 {} v{} 的安裝程式，此安裝程式之目的為幫您完成安裝流程。",
                         PROJECT_NAME, PROJECT_VERSION
                     ))
                     .size(20)
-                    .into(),
-                );
+                    .boxed(),
+                )
             }
-            Scenes::InstSummary => {
-                page_title = String::from("安裝總覽");
-                content.push(
-                    text(format!(
-                        "安裝位子：{}",
-                        self.inst_settings.location.display()
-                    ))
-                    .into(),
-                );
-            }
+            Scenes::InstSummary => (
+                String::from("安裝總覽"),
+                text(format!(
+                    "安裝位子：{}",
+                    self.inst_settings.location.display()
+                ))
+                .boxed(),
+            ),
             Scenes::Install(_) => {
                 btn_continueable = false;
                 if self.installing {
-                    page_title = String::from("安裝中");
-                    content.push(
+                    (
+                        String::from("安裝中"),
                         scrollable(
                             self.install_states
                                 .iter()
@@ -262,76 +256,69 @@ impl PmjInstaller {
                                 .width(3)
                                 .scroller_width(6),
                         ))
-                        .into(),
-                    );
+                        .boxed(),
+                    )
                 } else {
-                    page_title = String::from("準備安裝");
-                    content.push(
+                    (
+                        String::from("準備安裝"),
                         button(text("開始安裝"))
                             .on_press(Message::StartInstall)
-                            .into(),
-                    );
+                            .boxed(),
+                    )
                 }
             }
             Scenes::Installed => {
                 btn_backable = false;
                 btn_continueable = false;
-                page_title = String::from("安裝完成")
+                (String::from("安裝完成"), space().boxed())
             }
-        }
-        layout.push(
-            Column::new()
-                .push(text(page_title).size(32))
-                .push(rule::horizontal(1))
-                .into(),
-        );
-        layout.push(space().height(10).into());
-        layout.push(Column::from_vec(content).spacing(3).into());
-        // 按鈕
-        {
-            layout.push(space().height(Length::Fill).into());
-            layout.push(rule::horizontal(1).into());
-            layout.push(space().height(3).into());
-            let mut buttons = Vec::new();
-            buttons.push(
-                button(text("退出").size(22))
-                    .on_press_maybe(if btn_exitable {
-                        Some(Message::ExitInstaller)
-                    } else {
-                        None
-                    })
-                    .into(),
-            );
-            buttons.push(
-                button(text("返回").size(22))
-                    .on_press_maybe(if btn_backable {
-                        Some(Message::PrevScene)
-                    } else {
-                        None
-                    })
-                    .into(),
-            );
-            buttons.push(
-                button(text("繼續").size(22))
-                    .on_press_maybe(if btn_continueable {
-                        Some(Message::NextScene)
-                    } else {
-                        None
-                    })
-                    .into(),
-            );
-            layout.push(Row::from_vec(buttons).spacing(20).into());
-        }
+        };
+        let layout = Column::with_children(
+            [
+                Column::with_children([
+                    text(page_title).size(32).boxed(),
+                    rule::horizontal(1).boxed(),
+                ]).boxed(),
+                space().height(10).boxed(),
+                content,
+                /* 按鈕 */
+                space().height(Length::Fill).boxed(),
+                rule::horizontal(1).boxed(),
+                    space().height(3).boxed(),
+                    Row::with_children([
+                            button(text("退出").size(22))
+                                .on_press_maybe(if !self.installing {
+                                    Some(Message::ExitInstaller)
+                                } else {
+                                    None
+                                })
+                                .boxed(),
+                            button(text("返回").size(22))
+                                .on_press_maybe(if btn_backable {
+                                    Some(Message::PrevScene)
+                                } else {
+                                    None
+                                })
+                                .boxed(),
+                        button(text("繼續").size(22))
+                                .on_press_maybe(if btn_continueable {
+                                    Some(Message::NextScene)
+                                } else {
+                                    None
+                                })
+                                .boxed(),
+                    ]).spacing(20).boxed(),
+            ]
+        ).spacing(3)
+        .height(Length::Fill)
+        .width(Length::Fill)
+        .boxed();
         Stack::new()
             .push(
-                Column::from_vec(layout)
-                    .padding(5)
-                    .spacing(3)
-                    .height(Length::Fill)
-                    .width(Length::Fill),
+                layout.boxed()
             )
-            .push(self.toast.view())
-            .into()
+            .push(self.toast.view().boxed())
+            .boxed()
     }
     pub fn theme(&self) -> iced::Theme {
         self.theme.clone()

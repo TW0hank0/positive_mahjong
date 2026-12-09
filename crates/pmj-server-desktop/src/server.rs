@@ -22,12 +22,11 @@ use std::{
 };
 
 use iced::{
-    self, Length, alignment, border,
-    widget::{Column, Row, button, container, rule, space, text, text_input},
+    self, Length, Task, Widget, alignment, border, widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
 };
 use tracing::{info, warn};
 
-use pmj_desktop::shared::ContainerStyles;
+use pmj_desktop::shared::{ContainerStyles, Toast, ToastManager};
 use pmj_shared::shared::PROJECT_NAME;
 
 use crate::MEMBER_NAME;
@@ -45,10 +44,11 @@ pub fn main() -> iced::Result {
 }
 
 #[derive(Debug, Clone)]
-enum GUIMessages {
+enum Messages {
     Home(HomeMsg),
     V2Better(V2BetterMsg),
     CopyToClipboard(String),
+    NewToast(Toast),
 }
 
 #[derive(Debug, Clone)]
@@ -91,6 +91,7 @@ pub struct V2BetterState {
 struct ServerGUI {
     scene: ServerScene,
     theme: iced::Theme,
+    toast: ToastManager,
 }
 
 impl ServerGUI {
@@ -98,12 +99,13 @@ impl ServerGUI {
         Self {
             scene: ServerScene::Home,
             theme: iced::Theme::TokyoNight,
+            toast:ToastManager::new_and_add(MEMBER_NAME.to_string())
         }
     }
 
-    fn update(&mut self, msg: GUIMessages) -> iced::Task<GUIMessages> {
+    fn update(&mut self, msg: Messages) -> iced::Task<Messages> {
         match msg {
-            GUIMessages::Home(home_msg) => match self.scene {
+            Messages::Home(home_msg) => match self.scene {
                 ServerScene::Home => match home_msg {
                     HomeMsg::StartServer => {
                         let ip_port = pmj_shared::shared::SERVER_PORT;
@@ -129,7 +131,7 @@ impl ServerGUI {
                     warn!("update: warn scene");
                 }
             },
-            GUIMessages::V2Better(v2_msg) => match self.scene {
+            Messages::V2Better(v2_msg) => match self.scene {
                 ServerScene::Home => {
                     warn!("update: warn scene");
                 }
@@ -179,154 +181,137 @@ impl ServerGUI {
                     }
                 },
             },
-            GUIMessages::CopyToClipboard(content) => {
-                // TODO: handle task
-                return iced::clipboard::write(content);
+            Messages::CopyToClipboard(content) => {
+                return iced::clipboard::write(content).then(|r|{
+                    match r{
+                        Ok(_)=>{Task::none()}
+                        Err(err)=>Task::done(Messages::NewToast(Toast::new(format!("Clipboard write error: {:?}", err))))
+                    }
+                });
+            }
+            Messages::NewToast(toast) => {
+                self.toast.add(toast);
             }
         }
         iced::Task::none()
     }
 
-    fn view(&self) -> iced::Element<'_, GUIMessages> {
-        let mut layout = Vec::new();
-        match self.scene {
+    fn view(&self) -> impl iced::Widget<Messages> {
+        let content = match self.scene {
             ServerScene::Home => {
-                let mut home_layout = Vec::new();
-                {
-                    let mut title_bar = Vec::new();
-                    title_bar.push(
-                        text("positive_mahjong")
-                            .size(28)
+                let title_bar = {
+                    Column::with_children([
+                            Row::with_children([
+                                    text("positive_mahjong")
+                                        .size(28)
+                                        .align_y(alignment::Vertical::Bottom)
+                                        .boxed(),
+                                    container(
+                                        text("pmj-server-desktop")
+                                            .size(20)
+                                            .align_y(alignment::Vertical::Bottom),
+                                    )
+                                    .style(ContainerStyles::PrimaryOutlined.style())
+                                    .boxed(),
+                                    text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
+                                        .size(20)
+                                        .align_y(alignment::Vertical::Bottom)
+                                        .boxed(),
+                            ]).spacing(3)
                             .align_y(alignment::Vertical::Bottom)
-                            .into(),
-                    );
-                    title_bar.push(
-                        container(
-                            text("pmj-server-desktop")
-                                .size(20)
-                                .align_y(alignment::Vertical::Bottom),
-                        )
-                        .style(ContainerStyles::PrimaryOutlined.style())
-                        .into(),
-                    );
-                    title_bar.push(
-                        text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
-                            .size(20)
-                            .align_y(alignment::Vertical::Bottom)
-                            .into(),
-                    );
-                    home_layout.push(
-                        Column::new()
-                            .push(
-                                Row::from_vec(title_bar)
-                                    .spacing(3)
-                                    .align_y(alignment::Vertical::Bottom),
-                            )
-                            .push(rule::horizontal(0.5))
+                            .boxed(),
+                            rule::horizontal(0.5).boxed(),
+                        ])
                             .spacing(5)
-                            .into(),
-                    );
-                }
-                {
-                    home_layout.push(
+                };
+                let start_btn = {
                         button(text("Start Server"))
-                            .on_press(GUIMessages::Home(HomeMsg::StartServer))
-                            .into(),
-                    );
-                }
-                layout.push(Column::from_vec(home_layout).spacing(5).into());
+                            .on_press(Messages::Home(HomeMsg::StartServer))
+
+                };
+                Column::with_children([
+                    title_bar.boxed(),
+                    start_btn.boxed()
+                ])
+                .spacing(5)
+                .boxed()
             }
             ServerScene::V2BetterServer(ref v2_state) => {
-                let mut v2_layout = Vec::new();
-                {
-                    let mut ip_bar = Vec::new();
-                    ip_bar.push(
-                        button(text(format!(
-                            "Ipv4: {}:{}",
-                            v2_state.local_ipv4_address, v2_state.ip_port
-                        )))
-                        .on_press(GUIMessages::CopyToClipboard(format!(
-                            "{}:{}",
-                            v2_state.local_ipv4_address, v2_state.ip_port
-                        )))
-                        .into(),
-                    );
-                    ip_bar.push(space().height(Length::from(4)).into());
-                    ip_bar.push(rule::horizontal(iced::Pixels::from(1.5)).into());
-                    ip_bar.push(space().height(Length::from(4)).into());
-                    ip_bar.push(
-                        button(text(format!(
-                            "Ipv6: [{}]:{}",
-                            v2_state.local_ipv6_address, v2_state.ip_port
-                        )))
-                        .on_press(GUIMessages::CopyToClipboard(format!(
-                            "[{}]:{}",
-                            v2_state.local_ipv6_address, v2_state.ip_port
-                        )))
-                        .into(),
-                    );
-                    v2_layout.push(
-                        container(Column::from_vec(ip_bar))
+                let ip_bar = {
+
+                        container(Column::with_children([
+                                button(text(format!(
+                                    "Ipv4: {}:{}",
+                                    v2_state.local_ipv4_address, v2_state.ip_port
+                                )))
+                                .on_press(Messages::CopyToClipboard(format!(
+                                    "{}:{}",
+                                    v2_state.local_ipv4_address, v2_state.ip_port
+                                )))
+                                .boxed(),
+                            rule::horizontal(iced::Pixels::from(1.5)).boxed(),
+                                button(text(format!(
+                                    "Ipv6: [{}]:{}",
+                                    v2_state.local_ipv6_address, v2_state.ip_port
+                                )))
+                                .on_press(Messages::CopyToClipboard(format!(
+                                    "[{}]:{}",
+                                    v2_state.local_ipv6_address, v2_state.ip_port
+                                )))
+                                .boxed(),
+                        ])
+                        )
                             .style(ContainerStyles::PrimaryOutlined.style())
                             .padding(10)
-                            .into(),
-                    );
-                }
-                {
-                    let mut msg_bar_layout = Vec::new();
-                    msg_bar_layout.push(
-                        text_input("say room msg as root", &v2_state.tinput_room_msg)
-                            .on_input(|content| {
-                                GUIMessages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
-                            })
-                            .on_submit(GUIMessages::V2Better(V2BetterMsg::SendRoomMsg))
+
+                };
+                let rmsg_bar = {
+
+                        Row::with_children([
+                                text_input("room msg by root", &v2_state.tinput_room_msg)
+                                    .on_input(|content| {
+                                        Messages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
+                                    })
+                                    .on_submit(Messages::V2Better(V2BetterMsg::SendRoomMsg))
+                                    .width(Length::Fill)
+                                    .boxed(),
+                                button(text("Send"))
+                                    .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
+                                    .width(Length::Shrink)
+                                    .boxed(),
+                        ])
+                            .spacing(5)
                             .width(Length::Fill)
-                            .into(),
-                    );
-                    msg_bar_layout.push(space().width(3).into());
-                    msg_bar_layout.push(
-                        button(text("Send"))
-                            .on_press(GUIMessages::V2Better(V2BetterMsg::SendRoomMsg))
-                            .width(Length::Shrink)
-                            .into(),
-                    );
-                    v2_layout.push(
-                        Row::from_vec(msg_bar_layout)
-                            .spacing(3)
-                            .width(Length::Fill)
-                            .into(),
-                    );
-                }
-                if matches!(v2_state.game_status, GameStatus::Room) {
-                    v2_layout.push(
-                        button(text("開始遊戲"))
-                            .on_press(GUIMessages::V2Better(V2BetterMsg::StartGame))
-                            .into(),
-                    );
-                }
+                };
+                let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
+                    button(text("開始遊戲"))
+                            .on_press(Messages::V2Better(V2BetterMsg::StartGame))
+                            .boxed()
+                } else {space().boxed()};
                 let player_infos = v2_state.players.iter().fold(
                     Column::new().push(
                         button(text("Refresh"))
-                            .on_press(GUIMessages::V2Better(V2BetterMsg::FetchPlayer)),
+                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer)).boxed(),
                     ),
                     |layout, player| {
                         layout.push(
                             container(
                                 Row::new()
-                                    .spacing(5)
+                                    .spacing(7)
                                     .push(text(player.player_id).style(|theme: &iced::Theme| {
-                                        let p = theme.extended_palette();
+                                        let p = theme.palette();
                                         text::Style {
                                             color: Some(p.primary.base.color),
+                                            ..Default::default()
                                         }
                                     }))
-                                    .push(text(player.player_ip_addr.to_string())),
+                                    .push(text(player.player_ip_addr.to_string()).selectable(true)),
                             )
                             .padding(3)
-                            .style(|t| {
-                                let p = t.extended_palette();
+                            .style(|t:&iced::Theme| {
+                                let p = t.palette();
                                 container::Style {
-                                    border: iced::Border {
+                                    border: border::Border {
                                         color: p.secondary.weak.color,
                                         width: 0.7,
                                         radius: border::Radius {
@@ -338,30 +323,37 @@ impl ServerGUI {
                                     },
                                     ..Default::default()
                                 }
-                            }),
+                            }).boxed(),
                         )
                     },
                 );
-                layout.push(
-                    Column::from_vec(v2_layout)
-                        .push(player_infos)
+                    Column::with_children([
+                        ip_bar.boxed(),
+                        rmsg_bar.boxed(),
+                        start_btn,
+                        player_infos.boxed(),
+                    ])
                         .spacing(5)
-                        .into(),
-                );
+                        .boxed()
             }
-        }
-        Column::from_vec(layout).padding(5).into()
+        };
+        Stack::with_children([
+            content,
+            self.toast.view().boxed(),
+        ])
+        .height(Length::Fill).width(Length::Fill)
+        .boxed()
     }
 
     pub fn title(&self) -> String {
-        format!("{} - pmj_server::gui", PROJECT_NAME)
+        format!("{} - {}", PROJECT_NAME, MEMBER_NAME)
     }
 
     pub fn theme(&self) -> iced::Theme {
         self.theme.clone()
     }
 
-    pub fn subscription(&self) -> iced::Subscription<GUIMessages> {
+    pub fn subscription(&self) -> iced::Subscription<Messages> {
         iced::Subscription::none()
     }
 }

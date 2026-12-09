@@ -16,14 +16,14 @@
 use clap::{self, Parser};
 use tracing::{debug, error, info};
 
-mod gui;
+mod server;
 
 const MEMBER_NAME: &str = "pmj-server-desktop";
 
 #[derive(clap::Parser)]
 #[command(
-    name = "pmj_server",
-    author,
+    name = "pmj-server-desktop",
+    author = "TW0hank0",
     version,
     about = "positive_mahjong 伺服器 GUI"
 )]
@@ -47,7 +47,7 @@ fn main() {
         SubCmds::Base => {
             todo!("unsupport yet!");
         }
-        SubCmds::V2Better => gui::main(),
+        SubCmds::V2Better => server::main(),
     };
     match iced_result {
         Ok(_) => {

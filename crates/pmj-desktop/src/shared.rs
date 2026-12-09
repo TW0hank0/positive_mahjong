@@ -14,15 +14,14 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Background, Border, Length, alignment, border,
-    widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
+    self, Background, Border, Length, Widget, alignment, border, widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
 };
 use std::time;
 use tracing::info;
 
 use pmj_shared::shared::{FONT_NOTO_SANS_REG_BYTES, ICON_PNG_BYTES, PROJECT_NAME, PROJECT_VERSION};
 
-pub const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::with_name("Noto Sans TC");
+pub const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::new("Noto Sans TC");
 
 #[derive(Debug)]
 pub enum ContainerStyles {
@@ -34,7 +33,7 @@ impl ContainerStyles {
     pub fn style(&self) -> impl Fn(&iced::Theme) -> container::Style {
         match self {
             Self::PrimaryOutlined => |theme: &iced::Theme| {
-                let p = theme.extended_palette();
+                let p = theme.palette();
                 container::Style {
                     border: Border {
                         color: p.primary.base.color,
@@ -45,7 +44,7 @@ impl ContainerStyles {
                 }
             },
             Self::BackgroundOutlined => |theme: &iced::Theme| {
-                let p = theme.extended_palette();
+                let p = theme.palette();
                 container::Style {
                     border: Border {
                         color: p.background.strong.color,
@@ -69,7 +68,7 @@ impl ButtonStyles {
     pub fn style(&self) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
         match self {
             Self::PrimaryRounded => |theme: &iced::Theme, status: button::Status| {
-                let p = theme.extended_palette();
+                let p = theme.palette();
                 button::Style {
                     background: Some(iced::Background::Color(p.primary.base.color)),
                     text_color: p.primary.base.text,
@@ -97,7 +96,7 @@ impl ButtonStyles {
                 }
             },
             Self::PrimaryOutlined => |theme: &iced::Theme, status: button::Status| {
-                let p = theme.extended_palette();
+                let p = theme.palette();
                 button::Style {
                     background: match status {
                         button::Status::Disabled => {
@@ -149,8 +148,8 @@ pub fn iced_window_settings() -> iced::window::Settings {
 pub fn iced_app_settings(member_name: &str) -> iced::Settings {
     iced::Settings {
         id: Some(format!("{} - {}", member_name, PROJECT_NAME)),
-        default_text_size: iced::Pixels::from(24),
-        default_font: FONT_NOTO_SANS_REG,
+        text_size: iced::Pixels::from(24),
+        font: FONT_NOTO_SANS_REG,
         vsync: true,
         fonts: vec![std::borrow::Cow::from(FONT_NOTO_SANS_REG_BYTES)],
         ..Default::default()
@@ -197,7 +196,7 @@ impl ToastManager {
             self.toasts.push(t);
         }
     }
-    pub fn view<'a, Message: 'a>(&self) -> iced::Element<'a, Message> {
+    pub fn view<'a, Message:'static>(&self) -> impl iced::Widget<Message> {
         if !self.new_toasts.is_empty() {
             let mut reverse_toasts = self.new_toasts.clone();
             reverse_toasts.reverse();
@@ -213,15 +212,15 @@ impl ToastManager {
                         layout = layout.push(text(toast.msg).size(22));
                         layout
                     };
-                    tlayout = tlayout.push(content);
+                    tlayout = tlayout.push(content.boxed());
                     tlayout = tlayout.push(
                         Row::new()
-                            .push(text(format!("{:?}", toast.level)).size(10))
+                            .push(text(format!("{:?}", toast.level)).size(10).boxed())
                             .push(
                                 progress_bar(0.0..=10.0, instant.elapsed().as_secs_f32())
                                     .girth(Length::Fixed(7.0))
                                     .style(|theme: &iced::Theme| {
-                                        let p = theme.extended_palette();
+                                        let p = theme.palette();
                                         progress_bar::Style {
                                             background: Background::Color(p.background.base.color),
                                             bar: Background::Color(p.primary.base.color),
@@ -236,11 +235,11 @@ impl ToastManager {
                                                 },
                                             },
                                         }
-                                    }),
-                            ),
+                                    }).boxed(),
+                            ).boxed()
                     );
                     layout.push(container(tlayout).style(move |theme: &iced::Theme| {
-                        let p = theme.extended_palette();
+                        let p = theme.palette();
                         container::Style {
                             border: iced::Border {
                                 color: match toast.level {
@@ -270,9 +269,9 @@ impl ToastManager {
             .align_y(alignment::Vertical::Bottom)
             .width(Length::Fill)
             .align_x(alignment::Horizontal::Right)
-            .into()
+            .boxed()
         } else {
-            space().into()
+            space().boxed()
         }
     }
 }

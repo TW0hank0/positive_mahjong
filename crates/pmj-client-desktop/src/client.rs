@@ -14,8 +14,7 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Border, Color, Element, Length, Pixels, Task, alignment, task,
-    widget::{
+    self, Border, Color, Length, Pixels, Task, Widget, alignment, border, task, widget::{
         self, Column, Row, Stack, button, container, rule, scrollable, space, text, text_input,
     },
 };
@@ -33,7 +32,7 @@ use pmj_shared::shared::{
 
 pub const MEMBER_NAME: &str = "pmj-client-desktop";
 pub const MATERIAL_SYMBOLS_OUTLINED: iced::font::Font =
-    iced::font::Font::with_name("Material Symbols Outlined");
+    iced::font::Font::new("Material Symbols Outlined");
 
 #[derive(Debug)]
 pub struct Client {
@@ -41,6 +40,7 @@ pub struct Client {
     scene: ClientScenes,
     theme: iced::Theme,
     toast: ToastManager,
+    instant_ccore: iced::time::Instant,
 }
 
 #[derive(Debug)]
@@ -58,7 +58,6 @@ pub struct ConnectingState {
 #[derive(Debug)]
 pub struct HomeState {
     try_connecting_server: bool,
-    connect_msg: Option<String>,
 }
 
 #[derive(Debug)]
@@ -130,6 +129,7 @@ impl PreferredHandCards {
                 refactor_cards.push(card);
             }
         }
+        self.0 = refactor_cards;
     }
 }
 
@@ -145,10 +145,10 @@ impl Client {
                 server_url: String::from("ws://"),
                 scene: ClientScenes::Home(HomeState {
                     try_connecting_server: false,
-                    connect_msg: None,
                 }),
                 theme: iced::theme::Theme::TokyoNight,
                 toast,
+                instant_ccore:iced::time::Instant::now()
             },
             iced::font::load(FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES)
                 .discard()
@@ -161,7 +161,9 @@ impl Client {
                 self.toast.process();
                 return Task::done(Message::ToastUpdate);
             }
-            Message::CCoreProcessTask => match self.scene {
+            Message::CCoreProcessTask => if self.instant_ccore.elapsed() >= iced::time::Duration::from_secs_f32(0.4){
+                self.instant_ccore=iced::time::Instant::now();
+                match self.scene {
                 ClientScenes::Play(ref mut play_state) => {
                     play_state.ccore.process_task();
                     play_state.gm_state = play_state.ccore.game_state();
@@ -195,7 +197,7 @@ impl Client {
                     warn!(msg);
                     self.toast.add(Toast::new(msg));
                 }
-            },
+            }},
             Message::Connecting(connecting_msg) => match self.scene {
                 ClientScenes::Connecting(ref mut connecting_state) => match connecting_msg {
                     ConnectingMsg::ReadResp => {
@@ -334,392 +336,223 @@ impl Client {
         iced::task::Task::none()
     }
 
-    pub fn view(&self) -> Element<'_, Message, iced::Theme, iced::Renderer> {
-        let mut layout: Vec<iced::Element<'_, Message>> = Vec::new();
-        match self.scene {
+    pub fn view(&self) -> impl iced::Widget<Message> {
+        let content = match self.scene {
             ClientScenes::Home(ref home_state) => {
-                let mut layout_home: Vec<iced::Element<'_, Message>> = Vec::new();
                 // 標題欄
-                {
-                    let mut title_bar = Vec::new();
-                    title_bar.push(
-                        text(shared::PROJECT_NAME.to_string())
-                            .height(Length::Shrink)
-                            .size(Pixels::from(26))
-                            .into(),
-                    );
-                    title_bar.push(space().width(20).into());
-                    title_bar.push(
-                        text(format!("v{}", shared::PROJECT_VERSION))
-                            .height(Length::Shrink)
-                            .size(Pixels::from(22))
-                            .into(),
-                    );
-                    layout_home.push(
-                        Row::from_vec(title_bar)
-                            .align_y(alignment::Vertical::Center)
-                            .into(),
-                    );
-                }
-                layout_home.push(space().height(5).into());
+                let title_bar = {
+                    Row::with_children([
+                            text(shared::PROJECT_NAME.to_string())
+                                .height(Length::Shrink)
+                                .size(Pixels::from(26))
+                                .boxed(),
+                        space().width(20).boxed(),
+                            text(format!("v{}", shared::PROJECT_VERSION))
+                                .height(Length::Shrink)
+                                .size(Pixels::from(22))
+                                .boxed(),
+                    ]).align_y(iced::alignment::Vertical::Center)
+
+                };
                 // 伺服器地址輸入處理
-                {
-                    let mut server_ip_input_bar = Vec::new();
-                    server_ip_input_bar.push(
+                let ip_input = {
+                    Row::with_children([
                         text_input("輸入伺服器地址...", &self.server_url)
-                            .on_input(|content| {
-                                Message::Home(HomeMsg::InputServerIpChanged(content))
-                            })
-                            .on_submit(Message::Home(HomeMsg::ConnectServer))
-                            .size(Pixels::from(24))
-                            .line_height(text::LineHeight::Relative(1.5))
-                            .style(|t: &iced::Theme, s: text_input::Status| {
-                                // let p = t.extended_palette();
-                                let mut style = text_input::default(t, s);
-                                style.border.radius = iced::border::radius(6);
-                                style
-                            })
-                            .into(),
-                    );
-                    server_ip_input_bar.push(
-                        button(text("連線").size(24))
-                            .on_press(Message::Home(HomeMsg::ConnectServer))
-                            .style(ButtonStyles::PrimaryRounded.style())
-                            .into(),
-                    );
-                    layout_home.push(
-                        Row::from_vec(server_ip_input_bar)
-                            .width(Length::Fill)
-                            .spacing(5)
-                            .into(),
-                    );
-                    layout_home.push(space().height(10).into());
-                }
+                                .on_input(|content| {
+                                    Message::Home(HomeMsg::InputServerIpChanged(content))
+                                })
+                                .on_submit(Message::Home(HomeMsg::ConnectServer))
+                                .size(Pixels::from(24))
+                                .line_height(text::LineHeight::Relative(1.5))
+                                .style(|t: &iced::Theme, s: text_input::Status| {
+                                    let mut style = text_input::default(t, s);
+                                    style.border.radius = iced::border::radius(6);
+                                    style
+                                })
+                                .boxed(),
+                            button(text("連線").size(24))
+                                .on_press(Message::Home(HomeMsg::ConnectServer))
+                                .style(ButtonStyles::PrimaryRounded.style())
+                                .boxed(),
+                    ])
+                        .width(Length::Fill)
+                        .spacing(5)
+
+                };
                 // 虛擬鍵盤
-                {
-                    let mut vsoft_keyboard = Vec::new();
-                    vsoft_keyboard.push(
+                let vsoft_keyboard = {
+                let vsoft_btn=|key: String|{button(
+                    if key == "backspace" || key == "\u{e14a}" {
+                        text("\u{e14a}").font(MATERIAL_SYMBOLS_OUTLINED)
+                    } else {
+                        text(key.clone())
+                    }
+                    .size(Pixels::from(28))
+                    .align_x(text::Alignment::Center)
+                    .align_y(alignment::Vertical::Center),
+                )
+                .height(Length::Shrink)
+                .width(Length::Shrink)
+                .on_press(Message::Home(HomeMsg::VSoftKeyBoardInput(key)))
+                .style(ButtonStyles::PrimaryRounded.style())
+                };
+                Column::with_children([
                         (0..=9)
                             .fold(Row::new(), |layout, i| {
-                                layout.push(self.home_create_vsoft_key(i.to_string()))
-                            })
-                            .into(),
-                    );
-                    vsoft_keyboard.push(
+                                layout.push(vsoft_btn(i.to_string()).boxed())
+                            }).boxed(),
                         ALPHABET
                             .iter()
                             .fold(Row::new(), |layout, i| {
-                                layout.push(self.home_create_vsoft_key(i.to_string()))
+                                layout.push(vsoft_btn(i.to_string()).boxed())
                             })
-                            .into(),
-                    );
-                    vsoft_keyboard.push(
+                            .boxed(),
                         [":", "[", "]", ".", "/", "backspace"]
                             .iter()
                             .fold(Row::new(), |layout, i| {
-                                layout.push(self.home_create_vsoft_key(i.to_string()))
-                            })
-                            .into(),
-                    );
-                    layout_home.push(
-                        Column::from_vec(vsoft_keyboard)
-                            .spacing(4)
-                            .align_x(alignment::Horizontal::Center)
-                            .into(),
-                    );
-                    layout_home.push(space().height(20).into());
-                }
+                                layout.push(vsoft_btn(i.to_string()).boxed())
+                            }).boxed(),
+                    ])
+                        .spacing(4)
+                        .align_x(alignment::Horizontal::Center)
+                };
+                let content_home = scrollable(Column::with_children([
+                    title_bar.boxed(),
+                    ip_input.boxed(),
+                    vsoft_keyboard.boxed(),
+                ]).width(Length::Fill).padding(10).spacing(7));
                 //
                 if home_state.try_connecting_server {
-                    let mut content_column = Vec::new();
-                    content_column.push(
-                        circular::Circular::new()
-                            .easing(&easing::STANDARD)
-                            .size(54.0)
-                            .into(),
-                    );
-                    content_column.push(
-                        text("連線中...")
-                            .size(28)
-                            .style(move |theme: &iced::theme::Theme| {
-                                let ex_palette = theme.extended_palette();
-                                text::Style {
-                                    color: Some(ex_palette.secondary.base.text),
-                                }
-                            })
-                            .align_x(alignment::Horizontal::Center)
-                            .into(),
-                    );
-                    content_column.push(
-                        text(
-                            home_state
-                                .connect_msg
-                                .clone()
-                                .unwrap_or(String::from("None")),
-                        )
-                        .style(|_t: &iced::Theme| text::Style {
-                            color: Some(iced::Color::from_rgb8(56, 56, 56)),
-                        })
-                        .size(22)
-                        .into(),
-                    );
-                    let content = container(
-                        container(Column::from_vec(content_column).padding(10).spacing(3)).style(
-                            move |theme: &iced::theme::Theme| {
-                                let ex_palette = theme.extended_palette();
-                                let mut style = container::Style::default();
-                                style = style.background(iced::Background::Color(
-                                    ex_palette.secondary.weak.color,
-                                ));
-                                style.border(
-                                    Border::default()
-                                        .color(ex_palette.secondary.strong.color)
-                                        .rounded(12)
-                                        .width(3),
-                                );
-                                style
-                            },
-                        ),
-                    )
-                    .center(Length::Fill)
-                    .align_x(alignment::Alignment::Center)
-                    .align_y(alignment::Alignment::Center)
-                    .style(move |_theme| {
-                        let mut style = container::Style::default();
-                        style = style.background(iced::Background::Color(Color {
-                            r: 0.0,
-                            g: 0.0,
-                            b: 0.0,
-                            a: 0.4,
-                        }));
-                        style = style.border(Border::default().width(0));
-                        style
-                    });
-                    layout.push(
-                        Stack::new()
-                            .push(widget::opaque(scrollable(
-                                Column::from_vec(layout_home)
-                                    .width(Length::Fill)
-                                    .padding(10)
-                                    .spacing(10),
-                            )))
-                            .push(content)
-                            .into(),
-                    );
+                    Stack::with_children([
+                            widget::opaque(content_home).boxed(),
+                            self.loading_spinner().boxed()
+                        ])
+                            .boxed()
                 } else {
-                    layout.push(
-                        scrollable(
-                            Column::from_vec(layout_home)
-                                .width(Length::Fill)
-                                .height(Length::Fill)
-                                .padding(10)
-                                .spacing(10),
-                        )
-                        .into(),
-                    );
+                    content_home.boxed()
                 }
             }
             ClientScenes::Connecting(ref _connecting_state) => {
-                let mut content_column = Vec::new();
-                content_column.push(
-                    circular::Circular::new()
-                        .easing(&easing::STANDARD)
-                        .size(54.0)
-                        .into(),
-                );
-                content_column.push(
-                    text("連線中...")
-                        .size(28)
-                        .style(move |theme: &iced::theme::Theme| {
-                            let ex_palette = theme.extended_palette();
-                            text::Style {
-                                color: Some(ex_palette.secondary.base.text),
-                            }
-                        })
-                        .align_x(alignment::Horizontal::Center)
-                        .into(),
-                );
-                let content = container(
-                    container(Column::from_vec(content_column).padding(10).spacing(3)).style(
-                        move |theme: &iced::theme::Theme| {
-                            let ex_palette = theme.extended_palette();
-                            let mut style = container::Style::default();
-                            style = style.background(iced::Background::Color(
-                                ex_palette.secondary.weak.color,
-                            ));
-                            style.border(
-                                Border::default()
-                                    .color(ex_palette.secondary.strong.color)
-                                    .rounded(12)
-                                    .width(3),
-                            );
-                            style
-                        },
-                    ),
-                )
-                .center(Length::Fill)
-                .align_x(alignment::Alignment::Center)
-                .align_y(alignment::Alignment::Center)
-                .style(move |_theme| {
-                    let mut style = container::Style::default();
-                    style = style.background(iced::Background::Color(Color {
-                        r: 0.0,
-                        g: 0.0,
-                        b: 0.0,
-                        a: 0.4,
-                    }));
-                    style = style.border(Border::default().width(0));
-                    style
-                });
-                layout.push(content.into());
+                self.loading_spinner().boxed()
             }
             ClientScenes::Play(ref play_state) => {
-                let mut layout_play: Vec<iced::Element<'_, Message>> = Vec::new();
-                {
-                    let mut info_bar = Vec::new();
-                    info_bar.push(text(format!("伺服器地址：{}", self.server_url.clone())).into());
-                    info_bar.push(space().width(15).into());
-                    info_bar.push(
-                        text(format!(
-                            "玩家識別碼：{}",
-                            (match play_state.gm_state.clone() {
-                                pmj_client_core::ccore::GMState::HomePage => {
-                                    warn!("view: 資料錯誤");
-                                    "資料錯誤".to_string()
-                                }
-                                pmj_client_core::ccore::GMState::V2Better(gms_v2) => {
-                                    gms_v2.player_id.to_string()
-                                }
-                            })
-                        ))
-                        .into(),
-                    );
-                    if play_state.is_start {
-                        info_bar.push(space().width(15).into());
-                        info_bar.push(
+                let info_bar = {
+                    Row::with_children([
+                            text(format!("伺服器地址：{}", self.server_url.clone())).boxed(),
                             text(format!(
-                                "目前回合：{}",
-                                match play_state.current_turn {
-                                    Some(turn) => {
-                                        turn.to_string()
+                                "玩家識別碼：{}",
+                                (match play_state.gm_state {
+                                    pmj_client_core::ccore::GMState::HomePage => {
+                                        warn!("view: 資料錯誤");
+                                        "資料錯誤".to_string()
                                     }
-                                    None => {
-                                        warn!("view: play_state.current_turn => None");
-                                        String::from("None")
+                                    pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
+                                        gms_v2.player_id.to_string()
                                     }
-                                }
-                            ))
-                            .into(),
-                        );
-                    }
-                    layout_play.push(
-                        Row::from_vec(info_bar)
+                                })
+                            )).boxed(),
+                        ]).push(
+                            if play_state.is_start {
+                                text(format!(
+                                        "目前回合：{}",
+                                        match play_state.current_turn {
+                                            Some(turn) => {
+                                                turn.to_string()
+                                            }
+                                            None => {
+                                                warn!("view: play_state.current_turn => None");
+                                                String::from("None")
+                                            }
+                                        }
+                                    )).boxed()
+                            } else {space().boxed()}
+                        )
+                        .spacing(15)
                             .width(Length::Fill)
                             .padding(8)
-                            .into(),
-                    );
-                }
-                // ctr_bar
-                {
-                    let mut ctr_bar: Vec<iced::Element<'_, Message>> = Vec::new();
-                    let mut gmsg_bar = Vec::new();
-                    if play_state.is_start {
-                        for (gmsg_id, gmsg) in play_state.game_msgs.iter() {
-                            gmsg_bar.push(
-                                container(
-                                    Row::new()
-                                        .push(text(gmsg_id.to_string()).size(17).style(
-                                            |t: &iced::Theme| {
-                                                let p = t.extended_palette();
-                                                text::Style {
-                                                    color: Some(p.primary.base.color),
-                                                }
+                };
+                let ctr_bar = {
+                    let gmsg_bar = scrollable(
+                        if play_state.is_start{
+                            play_state.game_msgs.iter().fold(Column::new(), |layout, (gmsg_id, gmsg)|{
+                            layout
+                                .push(
+                                    container(
+                                        Row::new()
+                                            .spacing(30)
+                                            .push(text(gmsg_id.to_string()).size(17).style(
+                                                |t: &iced::Theme| {
+                                                    let p = t.palette();
+                                                    text::Style {
+                                                        color: Some(p.primary.base.color),
+                                                        ..Default::default()
+                                                    }
+                                                },
+                                            ).boxed())
+                                            .push(text(gmsg.clone()).size(16).boxed()),
+                                    )
+                                    .padding(3)
+                                    .style(|t: &iced::Theme| {
+                                        let p = t.palette();
+                                        container::Style {
+                                            border: border::Border {
+                                                radius:border::radius(10),
+                                                width:1.2,
+                                                color:p.background.weak.color,
                                             },
-                                        ))
-                                        .push(space().width(15))
-                                        .push(text(gmsg.clone()).size(16)),
+                                            text_color: Some(p.background.base.text),
+                                            ..Default::default()
+                                        }
+                                    }).boxed()
                                 )
-                                .style(|t: &iced::Theme| {
-                                    let p = t.extended_palette();
-                                    let mut style = container::Style::default();
-                                    style.border.radius = iced::border::Radius::new(10);
-                                    style.border.width = 1.2;
-                                    style.border.color = p.background.weak.color;
-                                    style.text_color = Some(p.background.base.text);
-                                    style.background =
-                                        Some(iced::Background::Color(iced::Color::TRANSPARENT));
-                                    style
-                                })
-                                .into(),
-                            );
-                            gmsg_bar.push(space().height(10).into());
-                        }
-                        ctr_bar.push(
-                            scrollable(
-                                Column::from_vec(gmsg_bar)
+                        }).boxed()} else {space().width(Length::FillPortion(3)).boxed()})
+                            .height(Length::Fill)
+                            .width(Length::FillPortion(3))
+                    .direction(scrollable::Direction::Vertical(
+                        scrollable::Scrollbar::new()
+                            .margin(3)
+                            .spacing(5)
+                            .width(3)
+                            .scroller_width(6),
+                    ));
+                    let rmsg_bar = {scrollable(
+                        match play_state.gm_state {
+                            pmj_client_core::ccore::GMState::HomePage => {
+                                text("view: warn GMState").boxed()
+                            }
+                            pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
+                                gms_v2.room_msgs.iter().fold(Column::new()
                                     .height(Length::Fill)
-                                    .width(Length::FillPortion(3)),
-                            )
-                            .direction(scrollable::Direction::Vertical(
-                                scrollable::Scrollbar::new()
-                                    .margin(3)
-                                    .spacing(5)
-                                    .width(3)
-                                    .scroller_width(6),
-                            ))
-                            .into(),
-                        );
-                    } else {
-                        ctr_bar.push(space().width(Length::FillPortion(3)).into());
-                    }
-                    let mut rmsg_bar = Vec::new();
-                    match play_state.gm_state {
-                        pmj_client_core::ccore::GMState::HomePage => {
-                            warn!("view: warn GMState");
-                        }
-                        pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
-                            for (rmsg_num, rmsg) in gms_v2.room_msgs.iter() {
-                                let mut row_msg = Vec::new();
-                                row_msg.push(
-                                    text(rmsg_num)
-                                        .size(18)
-                                        .style(|t: &iced::Theme| {
-                                            let p = t.extended_palette();
-                                            text::Style {
-                                                color: Some(p.primary.base.color),
-                                            }
-                                        })
-                                        .into(),
-                                );
-                                row_msg.push(space().width(10).into());
-                                let (said_player, said_text) = match rmsg {
-                                    pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
-                                        said_player,
-                                        said_text,
-                                    ) => (format!("玩家@{}", said_player), said_text),
-                                    pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(
-                                        said_text,
-                                    ) => (String::from("Root"), said_text),
-                                };
-                                row_msg.push(text(said_player).size(16).into());
-                                row_msg.push(
-                                    text("\u{e5c8}")
-                                        .font(MATERIAL_SYMBOLS_OUTLINED)
-                                        .size(14)
-                                        .align_y(alignment::Vertical::Center)
-                                        .into(),
-                                );
-                                row_msg.push(text(said_text).size(16).into());
-                                rmsg_bar.push(Row::from_vec(row_msg).into());
-                                rmsg_bar.push(space().height(10).into());
+                                    .width(Length::FillPortion(2)).spacing(10), |layout, (rmsg_num, rmsg)| {
+                                        let (said_player, said_text) = match rmsg {
+                                            pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
+                                                said_player,
+                                                said_text,
+                                            ) => (format!("玩家 @{}", said_player), said_text),
+                                            pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(
+                                                said_text,
+                                            ) => (String::from("房主 @Root"), said_text),
+                                        };
+                                        layout.push(Row::with_children([
+                                            text(rmsg_num)
+                                                .size(18)
+                                                .style(|t: &iced::Theme| {
+                                                    let p = t.palette();
+                                                    text::Style {
+                                                        color: Some(p.primary.base.color),
+                                                        ..Default::default()
+                                                    }
+                                                }).boxed(),
+                                            text(said_player).size(16).boxed(),
+                                            text("\u{e5c8}")
+                                                .font(MATERIAL_SYMBOLS_OUTLINED)
+                                                .size(14)
+                                                .align_y(alignment::Vertical::Center).boxed(),
+                                            text(said_text).size(16).boxed(),
+                                        ]).spacing(5))
+                                }).boxed()
                             }
                         }
-                    }
-                    ctr_bar.push(
-                        scrollable(
-                            Column::from_vec(rmsg_bar)
-                                .height(Length::Fill)
-                                .width(Length::FillPortion(2)),
                         )
                         .direction(scrollable::Direction::Vertical(
                             scrollable::Scrollbar::new()
@@ -727,57 +560,46 @@ impl Client {
                                 .spacing(5)
                                 .width(3)
                                 .scroller_width(6),
-                        ))
-                        .into(),
-                    );
-                    layout_play.push(
-                        Row::from_vec(ctr_bar)
+                        ))};
+                    Row::with_children([
+                            gmsg_bar.boxed(),
+                            rmsg_bar.boxed(),
+                        ])
                             .width(Length::Fill)
                             .height(Length::FillPortion(2))
-                            .into(),
-                    );
-                }
-                if !play_state.is_start {
-                    let status_bar = Column::new().width(Length::Fill).push(
-                        text("等待遊戲開始")
-                            .size(30)
-                            .align_x(alignment::Horizontal::Center)
-                            .align_y(alignment::Vertical::Center)
-                            .height(Length::Fill)
-                            .width(Length::Fill),
-                    );
-                    layout_play.push(status_bar.into());
-                } else {
-                    let mut controller_bar = Vec::new();
-                    {
-                        // pga
-                        let mut pga_bar = Vec::new();
-                        {
-                            pga_bar.push(
-                                button(text("GetCard"))
-                                    .on_press(Message::Play(PlayMsg::GetCard))
-                                    .into(),
-                            );
-                        }
-                        controller_bar.push(Row::from_vec(pga_bar).width(Length::Fill).into());
-                    }
-                    // 卡牌
-                    {
-                        let mut card_bar_elements: Vec<iced::Element<'_, Message>> = Vec::new();
-                        for (card_index, card) in play_state.hand_cards.0.iter().enumerate() {
-                            let card_element = Column::new()
+                };
+                let status_bar = if !play_state.is_start{Column::with_children([text("等待遊戲開始")
+                    .size(30)
+                    .align_x(alignment::Horizontal::Center)
+                    .align_y(alignment::Vertical::Center)
+                    .height(Length::Fill)
+                    .width(Length::Fill).boxed()]).boxed()} else {space().boxed()};
+                let controller_bar = {
+                    let pga_bar = Row::with_children([
+                    button(text("GetCard"))
+                        .on_press(Message::Play(PlayMsg::GetCard)).boxed(),
+                ]).width(Length::Fill);
+                    let card_bar = {
+                        play_state.hand_cards.0.iter().enumerate().fold(
+                            Row::new()
+                                .spacing(7)
+                                .padding(5)
+                            , |layout, (card_index, card)| {
+                            layout.push(
+                                container(
+                                    Column::new()
                                 .padding(5)
                                 .width(120)
                                 .height(160)
-                                .push(text(card.to_string()).size(18))
+                                .push(text(card.to_string()).size(18).boxed())
                                 .push(
                                     text(format!("第 {} 張", card.card_id.clone()))
                                         .height(Length::Fill)
                                         .align_y(alignment::Vertical::Bottom)
                                         .size(15)
-                                        .align_x(alignment::Horizontal::Right),
+                                        .align_x(alignment::Horizontal::Right).boxed(),
                                 )
-                                .push(rule::horizontal(1))
+                                .push(rule::horizontal(1).boxed())
                                 .push(
                                     Row::new()
                                         .padding(3)
@@ -789,8 +611,8 @@ impl Client {
                                                     card_index,
                                                 )))
                                             },
-                                        ))
-                                        .push(space().width(Length::Fill))
+                                        ).boxed())
+                                        .push(space().width(Length::Fill).boxed())
                                         .push(button(text(">")).on_press_maybe(
                                             if card_index == (play_state.hand_cards.0.len() - 1) {
                                                 None
@@ -799,47 +621,32 @@ impl Client {
                                                     card_index,
                                                 )))
                                             },
-                                        )),
-                                );
-                            /* {
-                                card_bar_elements.push(
-                                    button(card_element)
-                                        .on_press(Message::Play(PlayMsg::ThrowCard(card.clone())))
-                                        .style(ButtonStyles::PrimaryOutlined.style())
-                                        .into(),
-                                );
-                            } else */
-                            {
-                                card_bar_elements.push(
-                                    container(card_element)
-                                        .style(ContainerStyles::BackgroundOutlined.style())
-                                        .into(),
-                                );
-                            }
-                        }
-                        controller_bar.push(
-                            Row::new()
-                                .extend(card_bar_elements)
-                                .spacing(7)
-                                .padding(5)
-                                .into(),
-                        );
-                        //layout_play.push(space().height(Length::Fill).into());
-                        layout_play.push(
+                                        ).boxed()
+                                        ).boxed()
+                                ).boxed()
+                            ).style(ContainerStyles::BackgroundOutlined.style()).boxed()
+                            )
+                            })
+                        };
                             scrollable(
                                 container(
-                                    Column::from_vec(controller_bar)
+                                    Column::with_children(
+                                        [
+                                            pga_bar.boxed(),
+                                            card_bar.boxed(),
+                                        ]
+                                    )
                                         .width(Length::Fill)
                                         .height(Length::Fill)
                                         .spacing(7),
                                 )
                                 .style(|t: &iced::Theme| {
-                                    let p = t.extended_palette();
+                                    let p = t.palette();
                                     container::Style {
                                         border: iced::Border {
                                             color: p.primary.base.color,
                                             width: 1.0,
-                                            radius: iced::border::Radius::new(4),
+                                            radius: border::Radius::new(4),
                                         },
                                         ..Default::default()
                                     }
@@ -855,49 +662,78 @@ impl Client {
                             ))
                             .height(Length::Shrink)
                             .width(Length::Fill)
-                            .into(),
-                        );
-                    }
-                }
-                layout.push(
-                    Column::from_vec(layout_play)
+                    };
+
+                Column::with_children([
+                    info_bar.boxed(),
+                    ctr_bar.boxed(),
+                    status_bar.boxed(),
+                    controller_bar.boxed()
+                ])
                         .width(Length::Fill)
                         .height(Length::Fill)
-                        .into(),
-                );
+                        .boxed()
             }
-        }
-        Stack::new()
-            .push(
-                Column::from_vec(layout)
-                    .height(Length::Fill)
-                    .width(Length::Fill)
-                    .padding(10),
-            )
-            .push(self.toast.view())
+        };
+        Stack::with_children([
+            content,
+            self.toast.view().boxed()
+        ])
             .width(Length::Fill)
             .height(Length::Fill)
-            .into()
+            .boxed()
     }
 
-    fn home_create_vsoft_key<'a>(
-        &self,
-        key: String,
-    ) -> button::Button<'a, Message, iced::theme::Theme, iced::Renderer> {
-        button(
-            if key == "backspace" || key == "\u{e14a}" {
-                text("\u{e14a}").font(MATERIAL_SYMBOLS_OUTLINED)
-            } else {
-                text(key.clone())
-            }
-            .size(Pixels::from(28))
-            .align_x(text::Alignment::Center)
-            .align_y(alignment::Vertical::Center),
+    fn loading_spinner(&self) -> impl iced::Widget<Message> {
+        container(
+            container(Column::with_children(
+                [
+                    circular::Circular::new()
+                        .easing(&easing::STANDARD)
+                        .boxed(),
+                    text("連線中...")
+                        .size(28)
+                        .style(move |theme: &iced::Theme| {
+                            let ex_palette = theme.palette();
+                            text::Style {
+                                color: Some(ex_palette.secondary.base.text),
+                                ..Default::default()
+                            }
+                        })
+                        .align_x(alignment::Horizontal::Center)
+                        .boxed(),
+                ]
+            ).padding(10).spacing(3)).style(
+                 |theme: &iced::theme::Theme| {
+                    let ex_palette = theme.palette();
+                    let mut style = container::Style::default();
+                    style = style.background(iced::Background::Color(
+                        ex_palette.secondary.weak.color,
+                    ));
+                    style.border(
+                        Border::default()
+                            .color(ex_palette.secondary.strong.color)
+                            .rounded(12)
+                            .width(3),
+                    );
+                    style
+                },
+            ),
         )
-        .height(Length::Shrink)
-        .width(Length::Shrink)
-        .on_press(Message::Home(HomeMsg::VSoftKeyBoardInput(key)))
-        .style(ButtonStyles::PrimaryRounded.style())
+        .center(Length::Fill)
+        .align_x(alignment::Alignment::Center)
+        .align_y(alignment::Alignment::Center)
+        .style(|_theme| {
+            let mut style = container::Style::default();
+            style = style.background(iced::Background::Color(Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.4,
+            }));
+            style = style.border(Border::default().width(0));
+            style
+        })
     }
 
     pub fn title(&self) -> String {
