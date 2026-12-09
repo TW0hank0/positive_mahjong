@@ -22,7 +22,8 @@ use std::{
 };
 
 use iced::{
-    self, Length, Task, Widget, alignment, border, widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
+    self, Length, Task, Widget, alignment, border,
+    widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
 };
 use tracing::{info, warn};
 
@@ -99,7 +100,7 @@ impl ServerGUI {
         Self {
             scene: ServerScene::Home,
             theme: iced::Theme::TokyoNight,
-            toast:ToastManager::new_and_add(MEMBER_NAME.to_string())
+            toast: ToastManager::new_and_add(MEMBER_NAME.to_string()),
         }
     }
 
@@ -182,11 +183,12 @@ impl ServerGUI {
                 },
             },
             Messages::CopyToClipboard(content) => {
-                return iced::clipboard::write(content).then(|r|{
-                    match r{
-                        Ok(_)=>{Task::none()}
-                        Err(err)=>Task::done(Messages::NewToast(Toast::new(format!("Clipboard write error: {:?}", err))))
-                    }
+                return iced::clipboard::write(content).then(|r| match r {
+                    Ok(_) => Task::none(),
+                    Err(err) => Task::done(Messages::NewToast(Toast::new(format!(
+                        "Clipboard write error: {:?}",
+                        err
+                    )))),
                 });
             }
             Messages::NewToast(toast) => {
@@ -201,97 +203,91 @@ impl ServerGUI {
             ServerScene::Home => {
                 let title_bar = {
                     Column::with_children([
-                            Row::with_children([
-                                    text("positive_mahjong")
-                                        .size(28)
-                                        .align_y(alignment::Vertical::Bottom)
-                                        .boxed(),
-                                    container(
-                                        text("pmj-server-desktop")
-                                            .size(20)
-                                            .align_y(alignment::Vertical::Bottom),
-                                    )
-                                    .style(ContainerStyles::PrimaryOutlined.style())
-                                    .boxed(),
-                                    text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
-                                        .size(20)
-                                        .align_y(alignment::Vertical::Bottom)
-                                        .boxed(),
-                            ]).spacing(3)
-                            .align_y(alignment::Vertical::Bottom)
+                        Row::with_children([
+                            text("positive_mahjong")
+                                .size(28)
+                                .align_y(alignment::Vertical::Bottom)
+                                .boxed(),
+                            container(
+                                text("pmj-server-desktop")
+                                    .size(20)
+                                    .align_y(alignment::Vertical::Bottom),
+                            )
+                            .style(ContainerStyles::PrimaryOutlined.style())
                             .boxed(),
-                            rule::horizontal(0.5).boxed(),
+                            text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
+                                .size(20)
+                                .align_y(alignment::Vertical::Bottom)
+                                .boxed(),
                         ])
-                            .spacing(5)
+                        .spacing(3)
+                        .align_y(alignment::Vertical::Bottom)
+                        .boxed(),
+                        rule::horizontal(0.5).boxed(),
+                    ])
+                    .spacing(5)
                 };
-                let start_btn = {
-                        button(text("Start Server"))
-                            .on_press(Messages::Home(HomeMsg::StartServer))
-
-                };
-                Column::with_children([
-                    title_bar.boxed(),
-                    start_btn.boxed()
-                ])
-                .spacing(5)
-                .boxed()
+                let start_btn =
+                    { button(text("Start Server")).on_press(Messages::Home(HomeMsg::StartServer)) };
+                Column::with_children([title_bar.boxed(), start_btn.boxed()])
+                    .spacing(5)
+                    .boxed()
             }
             ServerScene::V2BetterServer(ref v2_state) => {
                 let ip_bar = {
-
-                        container(Column::with_children([
-                                button(text(format!(
-                                    "Ipv4: {}:{}",
-                                    v2_state.local_ipv4_address, v2_state.ip_port
-                                )))
-                                .on_press(Messages::CopyToClipboard(format!(
-                                    "{}:{}",
-                                    v2_state.local_ipv4_address, v2_state.ip_port
-                                )))
-                                .boxed(),
-                            rule::horizontal(iced::Pixels::from(1.5)).boxed(),
-                                button(text(format!(
-                                    "Ipv6: [{}]:{}",
-                                    v2_state.local_ipv6_address, v2_state.ip_port
-                                )))
-                                .on_press(Messages::CopyToClipboard(format!(
-                                    "[{}]:{}",
-                                    v2_state.local_ipv6_address, v2_state.ip_port
-                                )))
-                                .boxed(),
-                        ])
-                        )
-                            .style(ContainerStyles::PrimaryOutlined.style())
-                            .padding(10)
-
+                    container(Column::with_children([
+                        button(text(format!(
+                            "Ipv4: {}:{}",
+                            v2_state.local_ipv4_address, v2_state.ip_port
+                        )))
+                        .on_press(Messages::CopyToClipboard(format!(
+                            "{}:{}",
+                            v2_state.local_ipv4_address, v2_state.ip_port
+                        )))
+                        .boxed(),
+                        rule::horizontal(iced::Pixels::from(1.5)).boxed(),
+                        button(text(format!(
+                            "Ipv6: [{}]:{}",
+                            v2_state.local_ipv6_address, v2_state.ip_port
+                        )))
+                        .on_press(Messages::CopyToClipboard(format!(
+                            "[{}]:{}",
+                            v2_state.local_ipv6_address, v2_state.ip_port
+                        )))
+                        .boxed(),
+                    ]))
+                    .style(ContainerStyles::PrimaryOutlined.style())
+                    .padding(10)
                 };
                 let rmsg_bar = {
-
-                        Row::with_children([
-                                text_input("room msg by root", &v2_state.tinput_room_msg)
-                                    .on_input(|content| {
-                                        Messages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
-                                    })
-                                    .on_submit(Messages::V2Better(V2BetterMsg::SendRoomMsg))
-                                    .width(Length::Fill)
-                                    .boxed(),
-                                button(text("Send"))
-                                    .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
-                                    .width(Length::Shrink)
-                                    .boxed(),
-                        ])
-                            .spacing(5)
+                    Row::with_children([
+                        text_input("room msg by root", &v2_state.tinput_room_msg)
+                            .on_input(|content| {
+                                Messages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
+                            })
+                            .on_submit(Messages::V2Better(V2BetterMsg::SendRoomMsg))
                             .width(Length::Fill)
+                            .boxed(),
+                        button(text("Send"))
+                            .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
+                            .width(Length::Shrink)
+                            .boxed(),
+                    ])
+                    .spacing(5)
+                    .width(Length::Fill)
                 };
                 let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
                     button(text("開始遊戲"))
-                            .on_press(Messages::V2Better(V2BetterMsg::StartGame))
-                            .boxed()
-                } else {space().boxed()};
+                        .on_press(Messages::V2Better(V2BetterMsg::StartGame))
+                        .boxed()
+                } else {
+                    space().boxed()
+                };
                 let player_infos = v2_state.players.iter().fold(
                     Column::new().push(
                         button(text("Refresh"))
-                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer)).boxed(),
+                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer))
+                            .boxed(),
                     ),
                     |layout, player| {
                         layout.push(
@@ -308,7 +304,7 @@ impl ServerGUI {
                                     .push(text(player.player_ip_addr.to_string()).selectable(true)),
                             )
                             .padding(3)
-                            .style(|t:&iced::Theme| {
+                            .style(|t: &iced::Theme| {
                                 let p = t.palette();
                                 container::Style {
                                     border: border::Border {
@@ -323,26 +319,25 @@ impl ServerGUI {
                                     },
                                     ..Default::default()
                                 }
-                            }).boxed(),
+                            })
+                            .boxed(),
                         )
                     },
                 );
-                    Column::with_children([
-                        ip_bar.boxed(),
-                        rmsg_bar.boxed(),
-                        start_btn,
-                        player_infos.boxed(),
-                    ])
-                        .spacing(5)
-                        .boxed()
+                Column::with_children([
+                    ip_bar.boxed(),
+                    rmsg_bar.boxed(),
+                    start_btn,
+                    player_infos.boxed(),
+                ])
+                .spacing(5)
+                .boxed()
             }
         };
-        Stack::with_children([
-            content,
-            self.toast.view().boxed(),
-        ])
-        .height(Length::Fill).width(Length::Fill)
-        .boxed()
+        Stack::with_children([content, self.toast.view().boxed()])
+            .height(Length::Fill)
+            .width(Length::Fill)
+            .boxed()
     }
 
     pub fn title(&self) -> String {

@@ -273,50 +273,50 @@ impl PmjInstaller {
                 (String::from("安裝完成"), space().boxed())
             }
         };
-        let layout = Column::with_children(
-            [
-                Column::with_children([
-                    text(page_title).size(32).boxed(),
-                    rule::horizontal(1).boxed(),
-                ]).boxed(),
-                space().height(10).boxed(),
-                content,
-                /* 按鈕 */
-                space().height(Length::Fill).boxed(),
+        let layout = Column::with_children([
+            Column::with_children([
+                text(page_title).size(32).boxed(),
                 rule::horizontal(1).boxed(),
-                    space().height(3).boxed(),
-                    Row::with_children([
-                            button(text("退出").size(22))
-                                .on_press_maybe(if !self.installing {
-                                    Some(Message::ExitInstaller)
-                                } else {
-                                    None
-                                })
-                                .boxed(),
-                            button(text("返回").size(22))
-                                .on_press_maybe(if btn_backable {
-                                    Some(Message::PrevScene)
-                                } else {
-                                    None
-                                })
-                                .boxed(),
-                        button(text("繼續").size(22))
-                                .on_press_maybe(if btn_continueable {
-                                    Some(Message::NextScene)
-                                } else {
-                                    None
-                                })
-                                .boxed(),
-                    ]).spacing(20).boxed(),
-            ]
-        ).spacing(3)
+            ])
+            .boxed(),
+            space().height(10).boxed(),
+            content,
+            /* 按鈕 */
+            space().height(Length::Fill).boxed(),
+            rule::horizontal(1).boxed(),
+            space().height(3).boxed(),
+            Row::with_children([
+                button(text("退出").size(22))
+                    .on_press_maybe(if !self.installing {
+                        Some(Message::ExitInstaller)
+                    } else {
+                        None
+                    })
+                    .boxed(),
+                button(text("返回").size(22))
+                    .on_press_maybe(if btn_backable {
+                        Some(Message::PrevScene)
+                    } else {
+                        None
+                    })
+                    .boxed(),
+                button(text("繼續").size(22))
+                    .on_press_maybe(if btn_continueable {
+                        Some(Message::NextScene)
+                    } else {
+                        None
+                    })
+                    .boxed(),
+            ])
+            .spacing(20)
+            .boxed(),
+        ])
+        .spacing(3)
         .height(Length::Fill)
         .width(Length::Fill)
         .boxed();
         Stack::new()
-            .push(
-                layout.boxed()
-            )
+            .push(layout.boxed())
             .push(self.toast.view().boxed())
             .boxed()
     }

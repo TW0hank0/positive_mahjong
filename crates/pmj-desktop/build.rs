@@ -49,12 +49,14 @@ fn main() {
         let desktop_zip_name_prefix = format!("positive_mahjong-desktop-v{}", PROJECT_VERSION);
         let desktop_zip_name_suffix = format!("-{}.zip", target_triple);
         /* let desktop_zip_name = desktop_zip_name_template
-            .replace("{version}", PROJECT_VERSION)
-            .replace("{target}", &target_triple); */
+        .replace("{version}", PROJECT_VERSION)
+        .replace("{target}", &target_triple); */
         for entry_r in fs::read_dir(project_dir).unwrap() {
             let entry = entry_r.unwrap();
-            let filename=entry.file_name().into_string().unwrap();
-            if filename.contains(&desktop_zip_name_prefix) && filename.contains(&desktop_zip_name_suffix) {
+            let filename = entry.file_name().into_string().unwrap();
+            if filename.contains(&desktop_zip_name_prefix)
+                && filename.contains(&desktop_zip_name_suffix)
+            {
                 fs::copy(entry.path(), &out_file).ok();
                 println!(
                     "Desktop Zip file copied from `{}` to `{}`",

@@ -14,7 +14,8 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Background, Border, Length, Widget, alignment, border, widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
+    self, Background, Border, Length, Widget, alignment, border,
+    widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
 };
 use std::time;
 use tracing::info;
@@ -196,7 +197,7 @@ impl ToastManager {
             self.toasts.push(t);
         }
     }
-    pub fn view<'a, Message:'static>(&self) -> impl iced::Widget<Message> {
+    pub fn view<'a, Message: 'static>(&self) -> impl iced::Widget<Message> {
         if !self.new_toasts.is_empty() {
             let mut reverse_toasts = self.new_toasts.clone();
             reverse_toasts.reverse();
@@ -235,8 +236,10 @@ impl ToastManager {
                                                 },
                                             },
                                         }
-                                    }).boxed(),
-                            ).boxed()
+                                    })
+                                    .boxed(),
+                            )
+                            .boxed(),
                     );
                     layout.push(container(tlayout).style(move |theme: &iced::Theme| {
                         let p = theme.palette();

@@ -14,7 +14,8 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Border, Color, Length, Pixels, Task, Widget, alignment, border, task, widget::{
+    self, Border, Color, Length, Pixels, Task, Widget, alignment, border, task,
+    widget::{
         self, Column, Row, Stack, button, container, rule, scrollable, space, text, text_input,
     },
 };
@@ -148,7 +149,7 @@ impl Client {
                 }),
                 theme: iced::theme::Theme::TokyoNight,
                 toast,
-                instant_ccore:iced::time::Instant::now()
+                instant_ccore: iced::time::Instant::now(),
             },
             iced::font::load(FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES)
                 .discard()
@@ -161,43 +162,46 @@ impl Client {
                 self.toast.process();
                 return Task::done(Message::ToastUpdate);
             }
-            Message::CCoreProcessTask => if self.instant_ccore.elapsed() >= iced::time::Duration::from_secs_f32(0.4){
-                self.instant_ccore=iced::time::Instant::now();
-                match self.scene {
-                ClientScenes::Play(ref mut play_state) => {
-                    play_state.ccore.process_task();
-                    play_state.gm_state = play_state.ccore.game_state();
-                    match play_state.gm_state {
-                        pmj_client_core::ccore::GMState::HomePage => {
-                            let msg = String::from("warn GMState");
-                            warn!(msg);
-                            self.toast.add(Toast::new(msg).set_warning());
+            Message::CCoreProcessTask => {
+                if self.instant_ccore.elapsed() >= iced::time::Duration::from_secs_f32(0.4) {
+                    self.instant_ccore = iced::time::Instant::now();
+                    match self.scene {
+                        ClientScenes::Play(ref mut play_state) => {
+                            play_state.ccore.process_task();
+                            play_state.gm_state = play_state.ccore.game_state();
+                            match play_state.gm_state {
+                                pmj_client_core::ccore::GMState::HomePage => {
+                                    let msg = String::from("warn GMState");
+                                    warn!(msg);
+                                    self.toast.add(Toast::new(msg).set_warning());
+                                }
+                                pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
+                                    play_state.current_turn = gms_v2.player_turn;
+                                    play_state.player_id = gms_v2.player_id;
+                                    if (!play_state.is_start)
+                                        && gms_v2.game_events.iter().any(|(_, event)| {
+                                            matches!(event, ccore::V2BetterEvents::GameStart)
+                                        })
+                                    {
+                                        play_state.is_start = true;
+                                    }
+                                    play_state.hand_cards.update(gms_v2.cards.clone());
+                                    play_state.game_msgs.clear();
+                                    for (msgid, gmsg) in gms_v2.game_events.clone().iter() {
+                                        play_state.game_msgs.push((*msgid, format!("{:?}", gmsg)));
+                                    }
+                                }
+                            }
+                            return iced::Task::done(Message::CCoreProcessTask);
                         }
-                        pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
-                            play_state.current_turn = gms_v2.player_turn;
-                            play_state.player_id = gms_v2.player_id;
-                            if (!play_state.is_start)
-                                && gms_v2.game_events.iter().any(|(_, event)| {
-                                    matches!(event, ccore::V2BetterEvents::GameStart)
-                                })
-                            {
-                                play_state.is_start = true;
-                            }
-                            play_state.hand_cards.update(gms_v2.cards.clone());
-                            play_state.game_msgs.clear();
-                            for (msgid, gmsg) in gms_v2.game_events.clone().iter() {
-                                play_state.game_msgs.push((*msgid, format!("{:?}", gmsg)));
-                            }
+                        _ => {
+                            let msg = String::from("warn scene");
+                            warn!(msg);
+                            self.toast.add(Toast::new(msg));
                         }
                     }
-                    return iced::Task::done(Message::CCoreProcessTask);
                 }
-                _ => {
-                    let msg = String::from("warn scene");
-                    warn!(msg);
-                    self.toast.add(Toast::new(msg));
-                }
-            }},
+            }
             Message::Connecting(connecting_msg) => match self.scene {
                 ClientScenes::Connecting(ref mut connecting_state) => match connecting_msg {
                     ConnectingMsg::ReadResp => {
@@ -342,65 +346,66 @@ impl Client {
                 // 標題欄
                 let title_bar = {
                     Row::with_children([
-                            text(shared::PROJECT_NAME.to_string())
-                                .height(Length::Shrink)
-                                .size(Pixels::from(26))
-                                .boxed(),
+                        text(shared::PROJECT_NAME.to_string())
+                            .height(Length::Shrink)
+                            .size(Pixels::from(26))
+                            .boxed(),
                         space().width(20).boxed(),
-                            text(format!("v{}", shared::PROJECT_VERSION))
-                                .height(Length::Shrink)
-                                .size(Pixels::from(22))
-                                .boxed(),
-                    ]).align_y(iced::alignment::Vertical::Center)
-
+                        text(format!("v{}", shared::PROJECT_VERSION))
+                            .height(Length::Shrink)
+                            .size(Pixels::from(22))
+                            .boxed(),
+                    ])
+                    .align_y(iced::alignment::Vertical::Center)
                 };
                 // 伺服器地址輸入處理
                 let ip_input = {
                     Row::with_children([
                         text_input("輸入伺服器地址...", &self.server_url)
-                                .on_input(|content| {
-                                    Message::Home(HomeMsg::InputServerIpChanged(content))
-                                })
-                                .on_submit(Message::Home(HomeMsg::ConnectServer))
-                                .size(Pixels::from(24))
-                                .line_height(text::LineHeight::Relative(1.5))
-                                .style(|t: &iced::Theme, s: text_input::Status| {
-                                    let mut style = text_input::default(t, s);
-                                    style.border.radius = iced::border::radius(6);
-                                    style
-                                })
-                                .boxed(),
-                            button(text("連線").size(24))
-                                .on_press(Message::Home(HomeMsg::ConnectServer))
-                                .style(ButtonStyles::PrimaryRounded.style())
-                                .boxed(),
+                            .on_input(|content| {
+                                Message::Home(HomeMsg::InputServerIpChanged(content))
+                            })
+                            .on_submit(Message::Home(HomeMsg::ConnectServer))
+                            .size(Pixels::from(24))
+                            .line_height(text::LineHeight::Relative(1.5))
+                            .style(|t: &iced::Theme, s: text_input::Status| {
+                                let mut style = text_input::default(t, s);
+                                style.border.radius = iced::border::radius(6);
+                                style
+                            })
+                            .boxed(),
+                        button(text("連線").size(24))
+                            .on_press(Message::Home(HomeMsg::ConnectServer))
+                            .style(ButtonStyles::PrimaryRounded.style())
+                            .boxed(),
                     ])
-                        .width(Length::Fill)
-                        .spacing(5)
-
+                    .width(Length::Fill)
+                    .spacing(5)
                 };
                 // 虛擬鍵盤
                 let vsoft_keyboard = {
-                let vsoft_btn=|key: String|{button(
-                    if key == "backspace" || key == "\u{e14a}" {
-                        text("\u{e14a}").font(MATERIAL_SYMBOLS_OUTLINED)
-                    } else {
-                        text(key.clone())
-                    }
-                    .size(Pixels::from(28))
-                    .align_x(text::Alignment::Center)
-                    .align_y(alignment::Vertical::Center),
-                )
-                .height(Length::Shrink)
-                .width(Length::Shrink)
-                .on_press(Message::Home(HomeMsg::VSoftKeyBoardInput(key)))
-                .style(ButtonStyles::PrimaryRounded.style())
-                };
-                Column::with_children([
+                    let vsoft_btn = |key: String| {
+                        button(
+                            if key == "backspace" || key == "\u{e14a}" {
+                                text("\u{e14a}").font(MATERIAL_SYMBOLS_OUTLINED)
+                            } else {
+                                text(key.clone())
+                            }
+                            .size(Pixels::from(28))
+                            .align_x(text::Alignment::Center)
+                            .align_y(alignment::Vertical::Center),
+                        )
+                        .height(Length::Shrink)
+                        .width(Length::Shrink)
+                        .on_press(Message::Home(HomeMsg::VSoftKeyBoardInput(key)))
+                        .style(ButtonStyles::PrimaryRounded.style())
+                    };
+                    Column::with_children([
                         (0..=9)
                             .fold(Row::new(), |layout, i| {
                                 layout.push(vsoft_btn(i.to_string()).boxed())
-                            }).boxed(),
+                            })
+                            .boxed(),
                         ALPHABET
                             .iter()
                             .fold(Row::new(), |layout, i| {
@@ -411,84 +416,95 @@ impl Client {
                             .iter()
                             .fold(Row::new(), |layout, i| {
                                 layout.push(vsoft_btn(i.to_string()).boxed())
-                            }).boxed(),
+                            })
+                            .boxed(),
                     ])
-                        .spacing(4)
-                        .align_x(alignment::Horizontal::Center)
+                    .spacing(4)
+                    .align_x(alignment::Horizontal::Center)
                 };
-                let content_home = scrollable(Column::with_children([
-                    title_bar.boxed(),
-                    ip_input.boxed(),
-                    vsoft_keyboard.boxed(),
-                ]).width(Length::Fill).padding(10).spacing(7));
+                let content_home = scrollable(
+                    Column::with_children([
+                        title_bar.boxed(),
+                        ip_input.boxed(),
+                        vsoft_keyboard.boxed(),
+                    ])
+                    .width(Length::Fill)
+                    .padding(10)
+                    .spacing(7),
+                );
                 //
                 if home_state.try_connecting_server {
                     Stack::with_children([
-                            widget::opaque(content_home).boxed(),
-                            self.loading_spinner().boxed()
-                        ])
-                            .boxed()
+                        widget::opaque(content_home).boxed(),
+                        self.loading_spinner().boxed(),
+                    ])
+                    .boxed()
                 } else {
                     content_home.boxed()
                 }
             }
-            ClientScenes::Connecting(ref _connecting_state) => {
-                self.loading_spinner().boxed()
-            }
+            ClientScenes::Connecting(ref _connecting_state) => self.loading_spinner().boxed(),
             ClientScenes::Play(ref play_state) => {
                 let info_bar = {
                     Row::with_children([
-                            text(format!("伺服器地址：{}", self.server_url.clone())).boxed(),
-                            text(format!(
-                                "玩家識別碼：{}",
-                                (match play_state.gm_state {
-                                    pmj_client_core::ccore::GMState::HomePage => {
-                                        warn!("view: 資料錯誤");
-                                        "資料錯誤".to_string()
-                                    }
-                                    pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
-                                        gms_v2.player_id.to_string()
-                                    }
-                                })
-                            )).boxed(),
-                        ]).push(
-                            if play_state.is_start {
-                                text(format!(
-                                        "目前回合：{}",
-                                        match play_state.current_turn {
-                                            Some(turn) => {
-                                                turn.to_string()
-                                            }
-                                            None => {
-                                                warn!("view: play_state.current_turn => None");
-                                                String::from("None")
-                                            }
-                                        }
-                                    )).boxed()
-                            } else {space().boxed()}
-                        )
-                        .spacing(15)
-                            .width(Length::Fill)
-                            .padding(8)
+                        text(format!("伺服器地址：{}", self.server_url.clone())).boxed(),
+                        text(format!(
+                            "玩家識別碼：{}",
+                            (match play_state.gm_state {
+                                pmj_client_core::ccore::GMState::HomePage => {
+                                    warn!("view: 資料錯誤");
+                                    "資料錯誤".to_string()
+                                }
+                                pmj_client_core::ccore::GMState::V2Better(ref gms_v2) => {
+                                    gms_v2.player_id.to_string()
+                                }
+                            })
+                        ))
+                        .boxed(),
+                    ])
+                    .push(if play_state.is_start {
+                        text(format!(
+                            "目前回合：{}",
+                            match play_state.current_turn {
+                                Some(turn) => {
+                                    turn.to_string()
+                                }
+                                None => {
+                                    warn!("view: play_state.current_turn => None");
+                                    String::from("None")
+                                }
+                            }
+                        ))
+                        .boxed()
+                    } else {
+                        space().boxed()
+                    })
+                    .spacing(15)
+                    .width(Length::Fill)
+                    .padding(8)
                 };
                 let ctr_bar = {
-                    let gmsg_bar = scrollable(
-                        if play_state.is_start{
-                            play_state.game_msgs.iter().fold(Column::new(), |layout, (gmsg_id, gmsg)|{
-                            layout
-                                .push(
+                    let gmsg_bar = scrollable(if play_state.is_start {
+                        play_state
+                            .game_msgs
+                            .iter()
+                            .fold(Column::new(), |layout, (gmsg_id, gmsg)| {
+                                layout.push(
                                     container(
                                         Row::new()
                                             .spacing(30)
-                                            .push(text(gmsg_id.to_string()).size(17).style(
-                                                |t: &iced::Theme| {
-                                                    let p = t.palette();
-                                                    text::Style {
-                                                        color: Some(p.primary.base.color),
-                                                        ..Default::default()
-                                                    }
-                                                },
-                                            ).boxed())
+                                            .push(
+                                                text(gmsg_id.to_string())
+                                                    .size(17)
+                                                    .style(|t: &iced::Theme| {
+                                                        let p = t.palette();
+                                                        text::Style {
+                                                            color: Some(p.primary.base.color),
+                                                            ..Default::default()
+                                                        }
+                                                    })
+                                                    .boxed(),
+                                            )
                                             .push(text(gmsg.clone()).size(16).boxed()),
                                     )
                                     .padding(3)
@@ -496,18 +512,23 @@ impl Client {
                                         let p = t.palette();
                                         container::Style {
                                             border: border::Border {
-                                                radius:border::radius(10),
-                                                width:1.2,
-                                                color:p.background.weak.color,
+                                                radius: border::radius(10),
+                                                width: 1.2,
+                                                color: p.background.weak.color,
                                             },
                                             text_color: Some(p.background.base.text),
                                             ..Default::default()
                                         }
-                                    }).boxed()
+                                    })
+                                    .boxed(),
                                 )
-                        }).boxed()} else {space().width(Length::FillPortion(3)).boxed()})
-                            .height(Length::Fill)
-                            .width(Length::FillPortion(3))
+                            })
+                            .boxed()
+                    } else {
+                        space().width(Length::FillPortion(3)).boxed()
+                    })
+                    .height(Length::Fill)
+                    .width(Length::FillPortion(3))
                     .direction(scrollable::Direction::Vertical(
                         scrollable::Scrollbar::new()
                             .margin(3)
@@ -515,7 +536,8 @@ impl Client {
                             .width(3)
                             .scroller_width(6),
                     ));
-                    let rmsg_bar = {scrollable(
+                    let rmsg_bar = {
+                        scrollable(
                         match play_state.gm_state {
                             pmj_client_core::ccore::GMState::HomePage => {
                                 text("view: warn GMState").boxed()
@@ -560,32 +582,35 @@ impl Client {
                                 .spacing(5)
                                 .width(3)
                                 .scroller_width(6),
-                        ))};
-                    Row::with_children([
-                            gmsg_bar.boxed(),
-                            rmsg_bar.boxed(),
-                        ])
-                            .width(Length::Fill)
-                            .height(Length::FillPortion(2))
+                        ))
+                    };
+                    Row::with_children([gmsg_bar.boxed(), rmsg_bar.boxed()])
+                        .width(Length::Fill)
+                        .height(Length::FillPortion(2))
                 };
-                let status_bar = if !play_state.is_start{Column::with_children([text("等待遊戲開始")
-                    .size(30)
-                    .align_x(alignment::Horizontal::Center)
-                    .align_y(alignment::Vertical::Center)
-                    .height(Length::Fill)
-                    .width(Length::Fill).boxed()]).boxed()} else {space().boxed()};
+                let status_bar = if !play_state.is_start {
+                    Column::with_children([text("等待遊戲開始")
+                        .size(30)
+                        .align_x(alignment::Horizontal::Center)
+                        .align_y(alignment::Vertical::Center)
+                        .height(Length::Fill)
+                        .width(Length::Fill)
+                        .boxed()])
+                    .boxed()
+                } else {
+                    space().boxed()
+                };
                 let controller_bar = {
-                    let pga_bar = Row::with_children([
-                    button(text("GetCard"))
-                        .on_press(Message::Play(PlayMsg::GetCard)).boxed(),
-                ]).width(Length::Fill);
-                    let card_bar = {
-                        play_state.hand_cards.0.iter().enumerate().fold(
-                            Row::new()
-                                .spacing(7)
-                                .padding(5)
-                            , |layout, (card_index, card)| {
-                            layout.push(
+                    let pga_bar = Row::with_children([button(text("GetCard"))
+                        .on_press(Message::Play(PlayMsg::GetCard))
+                        .boxed()])
+                    .width(Length::Fill);
+                    let card_bar =
+                        {
+                            play_state.hand_cards.0.iter().enumerate().fold(
+                                Row::new().spacing(7).padding(5),
+                                |layout, (card_index, card)| {
+                                    layout.push(
                                 container(
                                     Column::new()
                                 .padding(5)
@@ -626,59 +651,52 @@ impl Client {
                                 ).boxed()
                             ).style(ContainerStyles::BackgroundOutlined.style()).boxed()
                             )
-                            })
-                        };
-                            scrollable(
-                                container(
-                                    Column::with_children(
-                                        [
-                                            pga_bar.boxed(),
-                                            card_bar.boxed(),
-                                        ]
-                                    )
-                                        .width(Length::Fill)
-                                        .height(Length::Fill)
-                                        .spacing(7),
-                                )
-                                .style(|t: &iced::Theme| {
-                                    let p = t.palette();
-                                    container::Style {
-                                        border: iced::Border {
-                                            color: p.primary.base.color,
-                                            width: 1.0,
-                                            radius: border::Radius::new(4),
-                                        },
-                                        ..Default::default()
-                                    }
-                                })
-                                .height(Length::Shrink),
+                                },
                             )
-                            .direction(scrollable::Direction::Horizontal(
-                                scrollable::Scrollbar::new()
-                                    .margin(3)
-                                    .spacing(5)
-                                    .width(3)
-                                    .scroller_width(6),
-                            ))
-                            .height(Length::Shrink)
-                            .width(Length::Fill)
-                    };
+                        };
+                    scrollable(
+                        container(
+                            Column::with_children([pga_bar.boxed(), card_bar.boxed()])
+                                .width(Length::Fill)
+                                .height(Length::Fill)
+                                .spacing(7),
+                        )
+                        .style(|t: &iced::Theme| {
+                            let p = t.palette();
+                            container::Style {
+                                border: iced::Border {
+                                    color: p.primary.base.color,
+                                    width: 1.0,
+                                    radius: border::Radius::new(4),
+                                },
+                                ..Default::default()
+                            }
+                        })
+                        .height(Length::Shrink),
+                    )
+                    .direction(scrollable::Direction::Horizontal(
+                        scrollable::Scrollbar::new()
+                            .margin(3)
+                            .spacing(5)
+                            .width(3)
+                            .scroller_width(6),
+                    ))
+                    .height(Length::Shrink)
+                    .width(Length::Fill)
+                };
 
                 Column::with_children([
                     info_bar.boxed(),
                     ctr_bar.boxed(),
                     status_bar.boxed(),
-                    controller_bar.boxed()
+                    controller_bar.boxed(),
                 ])
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                        .boxed()
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .boxed()
             }
         };
-        Stack::with_children([
-            content,
-            self.toast.view().boxed()
-        ])
+        Stack::with_children([content, self.toast.view().boxed()])
             .width(Length::Fill)
             .height(Length::Fill)
             .boxed()
@@ -686,11 +704,9 @@ impl Client {
 
     fn loading_spinner(&self) -> impl iced::Widget<Message> {
         container(
-            container(Column::with_children(
-                [
-                    circular::Circular::new()
-                        .easing(&easing::STANDARD)
-                        .boxed(),
+            container(
+                Column::with_children([
+                    circular::Circular::new().easing(&easing::STANDARD).boxed(),
                     text("連線中...")
                         .size(28)
                         .style(move |theme: &iced::Theme| {
@@ -702,23 +718,22 @@ impl Client {
                         })
                         .align_x(alignment::Horizontal::Center)
                         .boxed(),
-                ]
-            ).padding(10).spacing(3)).style(
-                 |theme: &iced::theme::Theme| {
-                    let ex_palette = theme.palette();
-                    let mut style = container::Style::default();
-                    style = style.background(iced::Background::Color(
-                        ex_palette.secondary.weak.color,
-                    ));
-                    style.border(
-                        Border::default()
-                            .color(ex_palette.secondary.strong.color)
-                            .rounded(12)
-                            .width(3),
-                    );
-                    style
-                },
-            ),
+                ])
+                .padding(10)
+                .spacing(3),
+            )
+            .style(|theme: &iced::theme::Theme| {
+                let ex_palette = theme.palette();
+                let mut style = container::Style::default();
+                style = style.background(iced::Background::Color(ex_palette.secondary.weak.color));
+                style.border(
+                    Border::default()
+                        .color(ex_palette.secondary.strong.color)
+                        .rounded(12)
+                        .width(3),
+                );
+                style
+            }),
         )
         .center(Length::Fill)
         .align_x(alignment::Alignment::Center)
