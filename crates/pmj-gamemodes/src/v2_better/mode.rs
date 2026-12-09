@@ -975,7 +975,10 @@ impl PositiveMahjong {
                     ref kong_card,
                 } => {
                     for card in [with1.clone(), with2.clone(), with3.clone()] {
-                        let p = self.players.get(current_turn_player_id as usize).unwrap();
+                        let p = self
+                            .players
+                            .get((current_turn_player_id - 1) as usize)
+                            .unwrap();
                         if !p.player_hand_cards.contains(&card) {
                             warn!(
                                 "玩家({})無此牌: {}",
@@ -1138,7 +1141,10 @@ impl PositiveMahjong {
                 }
                 PlayerGameActions::ReplaceFlower(ref flower_card) => {
                     for card in [flower_card.clone()] {
-                        let p = self.players.get(current_turn_player_id as usize).unwrap();
+                        let p = self
+                            .players
+                            .get((current_turn_player_id - 1) as usize)
+                            .unwrap();
                         if !p.player_hand_cards.contains(&card) {
                             warn!(
                                 "玩家({})無此牌: {}",
@@ -1202,7 +1208,10 @@ impl PositiveMahjong {
                     ref triplet_card,
                 } => {
                     for card in [with1.clone(), with2.clone()] {
-                        let p = self.players.get(current_turn_player_id as usize).unwrap();
+                        let p = self
+                            .players
+                            .get((current_turn_player_id - 1) as usize)
+                            .unwrap();
                         if !p.player_hand_cards.contains(&card) {
                             warn!(
                                 "玩家({})無此牌: {}",
@@ -1329,7 +1338,10 @@ impl PositiveMahjong {
                     ref eat_card,
                 } => {
                     for card in [with1.clone(), with2.clone()] {
-                        let p = self.players.get(current_turn_player_id as usize).unwrap();
+                        let p = self
+                            .players
+                            .get((current_turn_player_id - 1) as usize)
+                            .unwrap();
                         if !p.player_hand_cards.contains(&card) {
                             warn!(
                                 "玩家({})無此牌: {}",

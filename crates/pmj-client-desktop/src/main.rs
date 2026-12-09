@@ -30,7 +30,7 @@ fn main() {
     )
     .window(iced_window_settings())
     .settings(iced_app_settings(MEMBER_NAME))
-    .default_font(FONT_NOTO_SANS_REG)
+    .font(FONT_NOTO_SANS_REG)
     .title(client::Client::title)
     .theme(client::Client::theme)
     .run();
