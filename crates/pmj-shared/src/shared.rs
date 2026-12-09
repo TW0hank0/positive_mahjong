@@ -35,9 +35,7 @@ pub const FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES: &[u8] = include_bytes!(
     "../../../assets/material_symbols/MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf"
 );
 
-pub const LICENSE_TEXT: &str = include_str!(
-    "../../../LICENSE.txt"
-);
+pub const LICENSE_TEXT: &str = include_str!("../../../LICENSE.txt");
 
 pub const SERVER_PORT: u16 = 6060;
 pub const DEFAULT_GAMEMODE: GameModes = GameModes::V2Better;

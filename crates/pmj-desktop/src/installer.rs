@@ -16,7 +16,8 @@
 use std::{fmt::Display, fs, io, path::PathBuf, sync::mpsc, thread};
 
 use iced::{
-    self, Length, Task, Widget, widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
+    self, Length, Task, Widget,
+    widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
 };
 use tracing::{debug, error, info, trace, warn};
 
@@ -68,7 +69,7 @@ impl Scenes {
     pub fn next(&self) -> Self {
         match self {
             Self::Welcome => Self::License,
-            Self::License=>Self::InstSummary,
+            Self::License => Self::InstSummary,
             Self::InstSummary => Self::Install(None),
             Self::Install(_) => {
                 panic!("call Scenes::Install.next()")
@@ -83,7 +84,7 @@ impl Scenes {
             Scenes::Welcome => {
                 panic!("call Scenes::Welcome.prev()")
             }
-            Self::License=>Self::Welcome,
+            Self::License => Self::Welcome,
             Scenes::InstSummary => Scenes::License,
             Self::Install(_) => Self::InstSummary,
             Scenes::Installed => {
@@ -114,7 +115,7 @@ impl Default for InstSettings {
             location: dirs::executable_dir()
                 .unwrap_or(dirs::config_local_dir().unwrap())
                 .join(PROJECT_NAME),
-            agree_license:false,
+            agree_license: false,
         }
     }
 }
@@ -168,7 +169,7 @@ impl PmjInstaller {
         trace!("update: message={:?}", message);
         match message {
             Message::LicenseToggle(is_checked) => {
-                self.inst_settings.agree_license=is_checked;
+                self.inst_settings.agree_license = is_checked;
             }
             Message::ToastUpdate => {
                 self.toast.process();
@@ -242,8 +243,14 @@ impl PmjInstaller {
                 Column::with_children([
                     text("請閱讀協議：").boxed(),
                     scrollable(text(shared::LICENSE_TEXT).size(14)).boxed(),
-                    checkbox(self.inst_settings.agree_license).label("我已閱讀並同意上述協議").on_toggle(Message::LicenseToggle).boxed(),
-                ]).padding(5).spacing(10).boxed()
+                    checkbox(self.inst_settings.agree_license)
+                        .label("我已閱讀並同意上述協議")
+                        .on_toggle(Message::LicenseToggle)
+                        .boxed(),
+                ])
+                .padding(5)
+                .spacing(10)
+                .boxed(),
             ),
             Scenes::InstSummary => (
                 String::from("安裝總覽"),
