@@ -142,6 +142,7 @@ def main():
         LOGGER.info(
             f"MR !{mr_iid} is approved by @{REQUIRED_APPROVER_USERNAME}. Fetching code..."
         )
+        os.makedirs(WORK_DIR, exist_ok=True)
         util.run_cmd(
             ["git", "clone", f"https://gitlab.com/{PROJECT}.git", WORK_DIR],
             cwd=WORK_DIR,
