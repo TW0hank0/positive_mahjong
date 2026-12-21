@@ -17,16 +17,15 @@
 
 use std::{self, fmt::Display, net, sync};
 use tungstenite;
+use pmj_shared::shared::WebsocketConnection;
 
 pub const MAX_PLAYER_COUNT: u8 = 4;
-/// Websocket 連線類型
-type WsConnection = tungstenite::WebSocket<net::TcpStream>;
 
 #[derive(Debug, Clone)]
 pub struct PMJPlayer {
     pub player_ip_addr: net::IpAddr,
     pub player_id: u8,
-    pub player_ws: sync::Arc<sync::RwLock<WsConnection>>,
+    pub player_ws: WebsocketConnection,
     /// 可使用的牌
     pub player_hand_cards: Vec<PMJCard>,
     /// 存放使用過的牌

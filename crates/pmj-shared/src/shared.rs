@@ -117,14 +117,13 @@ pub fn init_tracing_fmt(member_name: &str) -> tracing_appender::non_blocking::Wo
     guard
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct WebsocketConnection {
     ws: Arc<RwLock<tungstenite::WebSocket<std::net::TcpStream>>>,
-    handle: thread::JoinHandle<()>,
-    pub read_sender: crossbeam::channel::Sender<tungstenite::Message>,
+    pub read_sender: crossbeam::channel::Sender<()>,
     pub read_result_receiver: crossbeam::channel::Receiver<tungstenite::Message>,
     pub write_sender: crossbeam::channel::Sender<tungstenite::Message>,
-    read_receiver: crossbeam::channel::Receiver<tungstenite::Message>,
+    read_receiver: crossbeam::channel::Receiver<()>,
     read_result_sender: crossbeam::channel::Sender<tungstenite::Message>,
     write_receiver: crossbeam::channel::Receiver<tungstenite::Message>,
 }
@@ -135,18 +134,16 @@ impl WebsocketConnection {
         let (read_sender, read_receiver) = crossbeam::channel::bounded(150);
         let (write_sender, write_receiver) = crossbeam::channel::bounded(150);
         let (read_result_sender, read_result_receiver) = crossbeam::channel::bounded(150);
-        let thread_ws: Arc<RwLock<tungstenite::WebSocket<std::net::TcpStream>>> = ws.clone();
-        let thread_read_r: crossbeam::channel::Receiver<tungstenite::Message> = read_receiver.clone();
-        let thread_read_result_s: crossbeam::channel::Sender<tungstenite::Message> = read_result_sender.clone();
-        let thread_write_r: crossbeam::channel::Receiver<tungstenite::Message> = write_receiver.clone();
-        let handle = Self::spawn_thread(thread_ws, thread_read_r, thread_read_result_s, thread_write_r);
-        Self { ws, handle, read_receiver,read_result_receiver,read_result_sender,read_sender,write_receiver,write_sender }
+        let instance = Self { ws,  read_receiver,read_result_receiver,read_result_sender,read_sender,write_receiver,write_sender };
+        instance.spawn_thread();
+        instance
     }
-    fn spawn_thread(thread_ws: Arc<RwLock<tungstenite::WebSocket<std::net::TcpStream>>>,
-        thread_read_r: crossbeam::channel::Receiver<tungstenite::Message>,
-        thread_read_result_s: crossbeam::channel::Sender<tungstenite::Message>,
-        thread_write_r: crossbeam::channel::Receiver<tungstenite::Message>,
-    ) -> thread::JoinHandle<()>{
+    fn spawn_thread(&self
+    ){
+        let thread_ws = self.ws.clone();
+        let thread_read_r = self.read_receiver.clone();
+        let thread_read_result_s = self.read_result_sender.clone();
+        let thread_write_r = self.write_receiver.clone();
         thread::spawn(
             move||{
                 match thread_ws.try_write(){Ok(mut guard)=>
@@ -172,6 +169,6 @@ impl WebsocketConnection {
             },Err(e) => { error!("error: {}", e);}
                 }
             }
-        )
+        );
     }
 }

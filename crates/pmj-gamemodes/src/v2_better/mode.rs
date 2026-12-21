@@ -28,7 +28,7 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use tracing::{debug, error, info, trace, warn};
 use tungstenite::{Message, WebSocket, accept_with_config};
 
-use pmj_shared::shared;
+use pmj_shared::shared::{self, WebsocketConnection};
 
 use crate::v2_better::shared::{
     self as mode_shared, PMJCard, PMJCardFlowerType, PMJCardType, PMJCardWordsType, PMJPlayer,
@@ -39,73 +39,50 @@ use crate::v2_better::shared::{
 pub struct MsgMgrThreadResult {
     pub is_error: bool,
 }
-#[derive(Debug, Clone)]
-pub struct MsgMgrTaskmsg {
-    pub msg_kind: MsgMgrTaskKinds,
-    /// 玩家id
-    pub kind_read: Option<u8>,
-    pub kind_write: Option<(u8, String)>,
-    pub kind_add_player: Option<Vec<PMJPlayer>>,
-}
-impl Default for MsgMgrTaskmsg {
-    fn default() -> Self {
-        Self {
-            msg_kind: MsgMgrTaskKinds::Ping,
-            kind_read: None,
-            kind_write: None,
-            kind_add_player: None,
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
-pub enum MsgMgrTaskKinds {
-    Read,
+pub enum MsgMgrTask {
+    Read(u8),
+    Write(u8, String),
+    Ping,
+    AddPlayer(Vec<PMJPlayer>),
+}
+
+#[derive(Debug)]
+pub enum MsgMgrTaskResult {
+    Read(String),
     Write,
     Ping,
-    AddPlayer,
+    AddPlayer
 }
-#[derive(Debug)]
-pub struct MsgMgrTaskresult {
-    pub msg_kind: MsgMgrTaskKinds,
-    pub kind_read: Option<String>,
-}
-impl Default for MsgMgrTaskresult {
-    fn default() -> Self {
-        Self {
-            msg_kind: MsgMgrTaskKinds::Write,
-            kind_read: None,
-        }
-    }
-}
-/// TODO: Read Msg Cache Buf
+
 #[derive(Debug)]
 pub struct MessageMgr {
     process_thread: thread::JoinHandle<MsgMgrThreadResult>,
     pub players: Vec<PMJPlayer>,
     task_sender:
-        crossbeam::channel::Sender<(MsgMgrTaskmsg, crossbeam::channel::Sender<MsgMgrTaskresult>)>,
+        crossbeam::channel::Sender<(MsgMgrTask, crossbeam::channel::Sender<MsgMgrTaskResult>)>,
     tasks: Vec<(
         u64,
-        MsgMgrTaskmsg,
-        crossbeam::channel::Receiver<MsgMgrTaskresult>,
+        MsgMgrTask,
+        crossbeam::channel::Receiver<MsgMgrTaskResult>,
     )>,
     last_task_id: u64,
 }
 impl MessageMgr {
     pub fn new(players: Vec<PMJPlayer>) -> Self {
-        let thread_players = players.clone();
-        let (handle, task_sender) = MessageMgr::spawn_thread(thread_players);
-        Self {
+        let (handle, task_sender) = Self::spawn_thread(players.clone());
+        let instance = Self {
             process_thread: handle,
             players,
             task_sender,
             tasks: Vec::new(),
             last_task_id: 0,
-        }
+        };
+        instance
     }
 
-    pub fn get_task_result(&mut self, task_id: &u64) -> MsgMgrTaskresult {
+    pub fn get_task_result(&mut self, task_id: &u64) -> MsgMgrTaskResult {
         let mut task_index = 0;
         loop {
             let (tid, _tmsg, tresult) = self.tasks.get(task_index).unwrap();
@@ -117,7 +94,7 @@ impl MessageMgr {
         }
     }
 
-    fn task_new(&mut self, task: MsgMgrTaskmsg) -> u64 {
+    fn task_new(&mut self, task: MsgMgrTask) -> u64 {
         if self.process_thread.is_finished() {
             // Process thread in error, TODO
             let (handle, task_sender) = MessageMgr::spawn_thread(self.players.clone());
@@ -147,71 +124,48 @@ impl MessageMgr {
 
     pub fn task_add_player(&mut self, players: Vec<PMJPlayer>) -> u64 {
         self.players = players.clone();
-        self.task_new(MsgMgrTaskmsg {
-            msg_kind: MsgMgrTaskKinds::AddPlayer,
-            kind_add_player: Some(players),
-            ..Default::default()
-        })
+        self.task_new(MsgMgrTask::AddPlayer(players))
     }
 
     pub fn task_read(&mut self, pid: u8) -> u64 {
-        self.task_new(MsgMgrTaskmsg {
-            msg_kind: MsgMgrTaskKinds::Read,
-            kind_read: Some(pid),
-            ..Default::default()
-        })
+        self.task_new(MsgMgrTask::Read(pid))
     }
 
     pub fn task_ping(&mut self) -> u64 {
-        self.task_new(MsgMgrTaskmsg {
-            msg_kind: MsgMgrTaskKinds::Ping,
-            ..Default::default()
-        })
+        self.task_new(MsgMgrTask::Ping)
     }
 
     fn spawn_thread(
-        tplayers: Vec<PMJPlayer>,
+        mut players: Vec<PMJPlayer>
     ) -> (
         thread::JoinHandle<MsgMgrThreadResult>,
-        crossbeam::channel::Sender<(MsgMgrTaskmsg, crossbeam::channel::Sender<MsgMgrTaskresult>)>,
+        crossbeam::channel::Sender<(MsgMgrTask, crossbeam::channel::Sender<MsgMgrTaskResult>)>,
     ) {
         let (task_sender, task_receiver) = crossbeam::channel::unbounded::<(
-            MsgMgrTaskmsg,
-            crossbeam::channel::Sender<MsgMgrTaskresult>,
-        )>();
-        let mut players = tplayers;
+        MsgMgrTask,
+        crossbeam::channel::Sender<MsgMgrTaskResult>,
+    )>();
         let handle = thread::spawn(move || {
             loop {
                 match task_receiver.recv() {
-                    Ok((task, result_sender)) => match task.msg_kind.clone() {
-                        MsgMgrTaskKinds::Write => {
-                            let (task_player, task_content) = task.kind_write.unwrap();
+                    Ok((task, result_sender)) => match task {
+                        MsgMgrTask::Write(task_player, task_content) => {
                             let mut index = 0;
                             loop {
                                 let p = players.get(index).unwrap();
                                 if p.player_id == task_player {
-                                    let ws = p.player_ws.clone();
                                     loop {
-                                        match ws.write() {
-                                            Ok(mut guard) => {
-                                                match guard
-                                                    .send(tungstenite::Message::text(&task_content))
-                                                {
-                                                    Ok(_) => {
-                                                        result_sender
-                                                            .send(MsgMgrTaskresult {
-                                                                msg_kind: task.msg_kind,
-                                                                kind_read: None,
-                                                            })
+                                        match p.player_ws.write_sender.send(tungstenite::Message::text(&task_content)) {
+                                            Ok(_) => {
+
+                                                    result_sender
+                                                            .send(MsgMgrTaskResult::Write)
                                                             .ok();
                                                         return MsgMgrThreadResult {
                                                             is_error: false,
                                                         };
-                                                    }
-                                                    Err(e) => {
-                                                        warn!("msgmgr: {}", e);
-                                                    }
-                                                }
+
+
                                             }
                                             Err(e) => {
                                                 warn!("msgmgr: {}", e);
@@ -224,27 +178,26 @@ impl MessageMgr {
                                 }
                             }
                         }
-                        MsgMgrTaskKinds::AddPlayer => {
-                            players = task.kind_add_player.unwrap();
+                        MsgMgrTask::AddPlayer(add_players) => {
+                            players = add_players;
                         }
-                        MsgMgrTaskKinds::Ping => {}
-                        MsgMgrTaskKinds::Read => {
-                            let task_player = task.kind_read.unwrap();
+                        MsgMgrTask::Ping => {
+                            players.par_iter().for_each(|p| {
+                                /* TODO: error process*/
+                                let _ = p.player_ws.write_sender.send(tungstenite::Message::Ping(tungstenite::Bytes::new()));});
+                        }
+                        MsgMgrTask::Read(task_player) => {
                             let mut index = 0;
                             loop {
                                 let p = players.get(index).unwrap();
                                 if p.player_id == task_player {
-                                    let ws = p.player_ws.clone();
                                     loop {
-                                        match ws.write() {
-                                            Ok(mut guard) => match guard.read() {
+                                        match p.player_ws.read_sender.send(()) {
+                                            Ok(_) => match p.player_ws.read_result_receiver.recv() {
                                                 Ok(msg) => match msg {
                                                     tungstenite::Message::Text(text) => {
                                                         result_sender
-                                                            .send(MsgMgrTaskresult {
-                                                                msg_kind: task.msg_kind,
-                                                                kind_read: Some(text.to_string()),
-                                                            })
+                                                            .send(MsgMgrTaskResult::Read(text.to_string()))
                                                             .ok();
                                                         return MsgMgrThreadResult {
                                                             is_error: false,
@@ -253,7 +206,6 @@ impl MessageMgr {
                                                     tungstenite::Message::Ping(_) => {}
                                                     tungstenite::Message::Pong(_) => {}
                                                     _ => {
-                                                        drop(guard);
                                                         warn!("unmatched message: {:?}", msg);
                                                     }
                                                 },
@@ -285,16 +237,12 @@ impl MessageMgr {
 
 fn write_reply(
     text: String,
-    websocket: sync::Arc<sync::RwLock<WebSocket<TcpStream>>>,
+    websocket: &mut WebSocket<TcpStream>,
 ) -> Result<(), tungstenite::error::Error> {
     trace!("enter_func {{ text: {} }}", text);
     debug!("準備回覆客戶端...");
     let reply: Message = Message::Text(text.into());
-    loop {
-        match websocket.try_write() {
-            Ok(mut guard) => {
-                let write_result = guard.send(reply.clone());
-                drop(guard);
+        let write_result = websocket.send(reply.clone());
                 match write_result {
                     Ok(_) => {
                         info!("成功回覆客戶端。");
@@ -304,13 +252,7 @@ fn write_reply(
                     }
                 }
                 return write_result;
-            }
-            Err(e) => {
-                warn!("ws.try_write() Err: {}", e);
-            }
-        };
-        thread::sleep(time::Duration::from_millis(1500));
-    }
+
 }
 
 // 處理單一客戶端連線的函式
@@ -324,7 +266,7 @@ fn handle_client(tcp_stream: TcpStream, backend: sync::Arc<sync::RwLock<Positive
     tcp_stream.set_nodelay(true).ok();
     let client_ip = tcp_stream.peer_addr().unwrap().ip();
     info!("建立連線：{}", client_ip.to_string());
-    let websocket: WebSocket<TcpStream> = match accept_with_config(
+    let mut websocket: WebSocket<TcpStream> = match accept_with_config(
         tcp_stream,
         Some(tungstenite::protocol::WebSocketConfig::default()),
     ) {
@@ -334,8 +276,6 @@ fn handle_client(tcp_stream: TcpStream, backend: sync::Arc<sync::RwLock<Positive
             return;
         }
     };
-    let ws: sync::Arc<sync::RwLock<WebSocket<TcpStream>>> =
-        sync::Arc::new(sync::RwLock::new(websocket));
 
     info!("客戶端 Websocket 連線成功。");
 
@@ -344,89 +284,65 @@ fn handle_client(tcp_stream: TcpStream, backend: sync::Arc<sync::RwLock<Positive
         let message: tungstenite::Message;
         // 讀取訊息
         'read_msg: loop {
-            match ws.try_write() {
-                Ok(mut guard) => {
-                    if !guard.can_read() {
-                        warn!("guard.can_read() = false");
-                    } else {
-                        debug!("guard.can_read() -> true");
-                        //guard.get_mut().set_nonblocking(true).ok();
-                        match guard.read() {
+                        match websocket.read() {
                             Ok(msg) => {
                                 message = msg;
-                                //guard.get_mut().set_nonblocking(false).ok();
                                 break 'read_msg;
                             }
                             Err(e) => {
                                 warn!("讀取錯誤：{}", e);
-                                //guard.get_mut().set_nonblocking(false).ok();
-                                drop(guard);
-                                thread::sleep(std::time::Duration::from_millis(2569));
-                                // 2sec
+                                thread::sleep(std::time::Duration::from_secs_f32(1.5));
                             }
                         }
-                    }
-                }
-                Err(e) => {
-                    warn!("ws.try_write() Err: {}", e);
-                    thread::sleep(std::time::Duration::from_secs(1)); // 2sec
-                }
-            }
+
+
         }
         match message {
             Message::Text(text) => {
                 trace!("message -> Message::Text => {}", text);
-                let value: Result<shared::ClientConnectRequestType, serde_json::Error> =
-                    serde_json::from_str(&text);
+                let value =
+                    serde_json::from_str::<shared::ClientConnectRequestType>(&text);
                 match value {
                     Ok(req) => {
-                        if req.app_name != "positive_mahjong" {
+                        if req.app_name != shared::PROJECT_NAME {
                             let _reply_result = write_reply(
                                 "這是 `positive_mahjong` 的伺服器端！".to_string(),
-                                sync::Arc::clone(&ws),
+                            &mut websocket,
                             );
                         } else {
-                            let result_player_id: Option<u8>;
-                            'get_player_id: loop {
-                                match backend.try_write() {
+                            let (result_player_id, wsender)= {
+                                match backend.write() {
                                     Ok(mut guard) => {
-                                        result_player_id = guard.add_player(client_ip, ws.clone());
-                                        break 'get_player_id;
+                                        guard.add_player(client_ip, websocket)
                                     }
                                     Err(e) => {
-                                        warn!("backend.try_write() Err: {}", e);
-                                        continue 'get_player_id;
+                                        panic!("backend.write() Err: {}", e);
                                     }
                                 }
-                            }
-                            let resp = if result_player_id.is_none() {
-                                shared::ServerConnectResponceType {
-                                    gamemode: shared::GameModes::V2Better,
-                                    player_id: None,
-                                    too_many_player: true,
+                            };
+                            let resp = match result_player_id {
+                                Some(pid)=>{
+                                    debug!("後端已返回玩家識別碼：{}", pid.to_string());
+                                    shared::ServerConnectResponceType {
+                                        gamemode: shared::GameModes::V2Better,
+                                        player_id: Some(pid),
+                                        too_many_player: false,
+                                    }
                                 }
-                            } else {
-                                debug!("後端已返回玩家識別碼：{:?}", result_player_id.clone());
-                                shared::ServerConnectResponceType {
-                                    gamemode: shared::GameModes::V2Better,
-                                    player_id: result_player_id,
-                                    too_many_player: false,
+                                None=>{
+                                    shared::ServerConnectResponceType {
+                                        gamemode: shared::GameModes::V2Better,
+                                        player_id: None,
+                                        too_many_player: true,
+                                    }
                                 }
                             };
                             let resp_msg = serde_json::to_string(&resp).unwrap();
-                            let _wrist_result = write_reply(resp_msg, ws.clone());
+                            wsender.send(tungstenite::Message::Text(resp_msg.into()));
                             info!("已回復客戶端初訊息。");
                             trace!("因為連接並回覆初訊息，將定期發送 Ping。");
                             loop {
-                                match backend.try_write() {
-                                    Ok(mut guard) => {
-                                        guard.msg_mgr.task_ping();
-                                        drop(guard);
-                                    }
-                                    Err(e) => {
-                                        warn!("ping: {}", e);
-                                    }
-                                }
+                                let _=wsender.send(tungstenite::Message::Ping(tungstenite::Bytes::new()));
                                 thread::sleep(time::Duration::from_secs(3));
                             }
                         }
@@ -434,7 +350,7 @@ fn handle_client(tcp_stream: TcpStream, backend: sync::Arc<sync::RwLock<Positive
                     Err(e) => {
                         let msg = format!("客戶端請求格式（json）錯誤：{}", e);
                         debug!("{}", msg.clone());
-                        let _reply_result = write_reply(msg, sync::Arc::clone(&ws));
+                        let _reply_result = write_reply(msg, &mut websocket);
                     }
                 }
             }
@@ -559,14 +475,17 @@ pub struct PositiveMahjong {
     /// 未被 使用/抽取 的牌
     unused_card: Vec<PMJCard>,
     msg_mgr: MessageMgr,
-    room_msg_rx:crossbeam::channel::Receiver<mode_shared::ServerRoomMsg>,
-    room_msg_tx:crossbeam::channel::Sender<mode_shared::ServerRoomMsg>,
+    room_msg_send_rx:crossbeam::channel::Receiver<mode_shared::ServerRoomMsg>,
+    pub room_msg_send_tx:crossbeam::channel::Sender<mode_shared::ServerRoomMsg>,
+    pub room_msg_read_rx:crossbeam::channel::Receiver<mode_shared::ServerRoomMsg>,
+    room_msg_read_tx:crossbeam::channel::Sender<mode_shared::ServerRoomMsg>,
     room_msgs: sync::Arc<sync::RwLock<Vec<mode_shared::ServerRoomMsg>>>,
 }
 
 impl PositiveMahjong {
     pub fn new() -> Self {
-        let (room_msg_tx,room_msg_rx)=crossbeam::channel::bounded(150);
+        let (room_msg_read_tx,room_msg_read_rx)=crossbeam::channel::bounded(150);
+        let (room_msg_send_tx,room_msg_send_rx)=crossbeam::channel::bounded(150);
         let mut unused_card: Vec<PMJCard> = Vec::with_capacity(
             const {
                 9 * 4 * 3
@@ -655,19 +574,40 @@ impl PositiveMahjong {
             }
         }
         //
-        Self {
+        let instance = Self {
             players: Vec::new(),
             is_game_finish: false,
             is_game_start: false,
             unused_card,
             msg_mgr: MessageMgr::new(Vec::new()),
-            room_msg_rx,
-            room_msg_tx,
+            room_msg_read_rx,room_msg_read_tx,room_msg_send_rx,room_msg_send_tx,
             room_msgs: sync::Arc::new(sync::RwLock::new(Vec::new())),
-        }
+        };
+        instance.room_msg_spawn();
+        instance
     }
 
-    pub fn say_root_msg(&self, msg: String) {
+    fn room_msg_spawn(&self) {
+        let thread_msgs = self.room_msgs.clone();
+        let thread_send_rx = self.room_msg_send_rx.clone();
+        let thread_read_tx = self.room_msg_read_tx.clone();
+        thread::spawn(move ||{match thread_msgs.write() {Ok(mut guard) =>{
+            loop {
+                if !thread_send_rx.is_empty() {
+                   match thread_send_rx.try_recv() {
+                       Ok(room_msg)=>{
+                           guard.push(room_msg.clone());
+                           debug!("thread_read_tx.send: {:?}", thread_read_tx.send(room_msg));
+                       }
+                       Err(e)=>{ error!("error: {:?}", e); }
+                   }
+                }
+                thread::sleep(time::Duration::from_secs_f32(0.1));
+            }}
+        Err(e) => { error!("error: {}", e); }
+        }});
+    }
+    /* pub fn say_root_msg(&self, msg: String) {
         let thread_rmsg = self.room_msgs.clone();
         let root_msg = mode_shared::ServerRoomMsg::RootSay(msg);
         loop {
@@ -707,7 +647,7 @@ impl PositiveMahjong {
                 }
             }
         });
-    }
+    } */
 
     pub fn get_players_info(&self) -> Vec<PMJPlayer> {
         self.players.clone()
@@ -727,15 +667,17 @@ impl PositiveMahjong {
     pub fn add_player(
         &mut self,
         player_ip_addr: net::IpAddr,
-        player_ws: sync::Arc<sync::RwLock<WebSocket<TcpStream>>>,
-    ) -> Option<u8> {
+        player_ws: WebSocket<TcpStream>,
+    ) -> (Option<u8>, crossbeam::channel::Sender<tungstenite::Message>) {
         let current_player_count = self.players.len();
-        if (current_player_count as u8) < mode_shared::MAX_PLAYER_COUNT {
+        let wscon=WebsocketConnection::new(player_ws);
+        let wsender = wscon.write_sender.clone();
+        (if (current_player_count as u8) < mode_shared::MAX_PLAYER_COUNT {
             let player_id: u8 = (current_player_count + 1) as u8;
             self.players.push(PMJPlayer {
                 player_ip_addr,
                 player_id,
-                player_ws,
+                player_ws: wscon,
                 player_hand_cards: Vec::new(),
                 player_used_cards: Vec::new(),
             });
@@ -743,7 +685,7 @@ impl PositiveMahjong {
             Some(player_id)
         } else {
             None
-        }
+        },wsender)
     }
 
     /// 開始遊戲
@@ -753,14 +695,14 @@ impl PositiveMahjong {
             mode_shared::ServerGameMsg::GameStart,
         ))
         .unwrap();
-        for player in self.players.iter() {
+        self.players.par_iter().for_each(|player| {
             info!(
                 "start_game -> 通知遊戲開始：{}. {}",
                 player.player_id,
                 player.player_ip_addr.to_string()
             );
-            let _write_result = write_reply(game_start_msg.clone(), player.player_ws.clone());
-        }
+            let _ = player.player_ws.write_sender.send(tungstenite::Message::Text(game_start_msg.clone().into()));
+        });
         // rng init
         let mut rng = rand::rng();
         self.unused_card.shuffle(&mut rng);
@@ -784,7 +726,7 @@ impl PositiveMahjong {
             }
         }
         // 通知手牌變動
-        for player in self.players.iter() {
+        self.players.par_iter().for_each(|player|{
             info!(
                 "start_game -> 通知手牌變動： {}. {}, 卡牌：{:?}",
                 player.player_id,
@@ -795,9 +737,8 @@ impl PositiveMahjong {
                 mode_shared::ServerGameMsg::HandCardChange(player.player_hand_cards.clone()),
             ))
             .unwrap();
-            let _write_result = write_reply(hand_card_msg, player.player_ws.clone());
-        }
-        //
+            let _=player.player_ws.write_sender.send(tungstenite::Message::text(hand_card_msg));
+        });
         self.game_loop();
     }
 
@@ -820,16 +761,19 @@ impl PositiveMahjong {
                     mode_shared::ServerGameMsg::ChangedTurn(current_turn_player_id),
                 ))
                 .unwrap();
-                for player in self.players.iter() {
-                    write_reply(msg.clone(), player.player_ws.clone()).ok();
-                }
+                self.players.par_iter().for_each(|player| {
+                    let _=player.player_ws.write_sender.send(tungstenite::Message::Text(msg.clone().into()));
+                });
             }
             {
                 if last_action_need_throw {
                     let task_id = self.msg_mgr.task_read(last_turn_player_id);
                     'wait_task: loop {
                         if self.msg_mgr.is_task_finish(&task_id) {
-                            let tresult = self.msg_mgr.get_task_result(&task_id).kind_read.unwrap();
+                            let tresult = match self.msg_mgr.get_task_result(&task_id) {
+                                MsgMgrTaskResult::Read(tresult)=>{tresult}
+                                _=>{panic!("wrong task result!")}
+                            };
                             let msg = serde_json::from_str::<mode_shared::ClientMessage>(&tresult)
                                 .unwrap();
                             match msg {
@@ -862,7 +806,7 @@ impl PositiveMahjong {
                         for (player_id, rtask_id) in rtask_ids.iter() {
                             if self.msg_mgr.is_task_finish(rtask_id) {
                                 let tresult =
-                                    self.msg_mgr.get_task_result(rtask_id).kind_read.unwrap();
+                                    match self.msg_mgr.get_task_result(rtask_id)  {MsgMgrTaskResult::Read(i)=>i,_=>{ panic!("wrong task result!")}};
                                 let msg =
                                     serde_json::from_str::<mode_shared::ClientMessage>(&tresult)
                                         .unwrap();
@@ -952,9 +896,9 @@ impl PositiveMahjong {
                                             }
                                         }
                                     }
-                                    mode_shared::ClientMessage::RoomMsg(_crm) => {
+                                    mode_shared::ClientMessage::RoomMsg(crm) => {
                                         // TODO: catch at msgmgr
-                                        todo!("unsupport yet!");
+                                        let _=self.room_msg_send_tx.send(mode_shared::ServerRoomMsg::PlayerSay(player_id.clone(), crm));
                                     }
                                 }
                             }
@@ -970,9 +914,8 @@ impl PositiveMahjong {
                     ),
                 ))
                 .unwrap();
-                for player in self.players.iter() {
-                    write_reply(msg.clone(), player.player_ws.clone()).ok();
-                }
+                self.players.par_iter().for_each(|player| {
+                    let _=player.player_ws.write_sender.send(tungstenite::Message::Text(msg.clone().into()));});
             }
             match current_action {
                 PlayerGameActions::ExposedKong {
@@ -1123,7 +1066,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                let _ = write_reply(msg, player.player_ws.clone());
+                                player.player_ws.write_sender.send(tungstenite::Message::Text(msg.into()));
                             }
                             {
                                 let msg =
@@ -1137,9 +1080,12 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                for p in self.players.iter() {
-                                    let _ = write_reply(msg.clone(), p.player_ws.clone());
-                                }
+                                self.players
+                                    .par_iter()
+                                    .for_each(|p|{
+                                        let _ = p.player_ws.write_sender
+                                            .send(tungstenite::Message::Text(msg.clone().into()));
+                                    });
                             }
                         }
                     }
@@ -1200,7 +1146,7 @@ impl PositiveMahjong {
                                     ),
                                 ))
                                 .unwrap();
-                            write_reply(client_msg, player.player_ws.clone()).ok();
+                            let _=player.player_ws.write_sender.send(tungstenite::Message::Text(client_msg.into()));
                             break 'choose_card;
                         }
                     }
@@ -1317,7 +1263,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                let _ = write_reply(msg, player.player_ws.clone());
+                                let _ = player.player_ws.write_sender.send(tungstenite::Message::Text(msg.clone().into()));
                             }
                             {
                                 let msg =
@@ -1331,9 +1277,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                for p in self.players.iter() {
-                                    let _ = write_reply(msg.clone(), p.player_ws.clone());
-                                }
+                                let _ = self.players.par_iter().for_each(|p| {let _=p.player_ws.write_sender.send(tungstenite::Message::Text(msg.clone().into()));});
                             }
                         }
                     }
@@ -1417,7 +1361,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                let _ = write_reply(msg, player.player_ws.clone());
+                                let _ = player.player_ws.write_sender.send(tungstenite::Message::Text(msg.into()));
                             }
                             {
                                 let msg =
@@ -1431,9 +1375,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                for p in self.players.iter() {
-                                    let _ = write_reply(msg.clone(), p.player_ws.clone());
-                                }
+                                self.players.par_iter().for_each(|p|{let _=p.player_ws.write_sender.send(tungstenite::Message::Text(msg.clone().into()));});
                             }
                         }
                     }
@@ -1462,7 +1404,7 @@ impl PositiveMahjong {
                                         mode_shared::ServerGameMsg::GetCard(player_card),
                                     ))
                                     .unwrap();
-                                write_reply(client_msg, player.player_ws.clone()).ok();
+                                let _=player.player_ws.write_sender.send(tungstenite::Message::Text(client_msg.into()));
                                 break 'choose_card;
                             }
                         }
@@ -1494,7 +1436,7 @@ impl PositiveMahjong {
                                 ),
                             ))
                             .unwrap();
-                        let _write_result = write_reply(client_msg, player.player_ws.clone());
+                        let _ = player.player_ws.write_sender.send(tungstenite::Message::Text(client_msg.into()));
                         let msg_to_else_player =
                             serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
                                 mode_shared::ServerGameMsg::PlayerAction(
@@ -1505,9 +1447,7 @@ impl PositiveMahjong {
                                 ),
                             ))
                             .unwrap();
-                        for p in self.players.iter() {
-                            let _ = write_reply(msg_to_else_player.clone(), p.player_ws.clone());
-                        }
+                        self.players.par_iter().for_each(|p| {p.player_ws.write_sender.send(tungstenite::Message::Text(msg_to_else_player.clone().into()));});
                         last_action_need_throw = false;
                     } else {
                         warn!("玩家無此卡牌！");
