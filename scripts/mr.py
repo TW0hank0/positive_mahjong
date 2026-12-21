@@ -201,6 +201,7 @@ def check() -> None | tuple[str, int, str, str]:
         (["ty", "check", "."], "scripts"),
         (["ruff", "check", "."], "scripts"),
         (["tombi", "lint"], "."),
+        (["biome", "ci"], "."),
     ]
     for command, relpath in commands:
         (check_returncode, check_stdout, check_stderr) = util.run_cmd(

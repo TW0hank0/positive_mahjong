@@ -1,33 +1,33 @@
 {
-	"languages": { "JSON": { "tab_size": 4 }, "JSONC": { "tab_size": 4 } },
-	"line_ending": "enforce_lf",
-	"lsp": {
-		"rust-analyzer": {
-			"initialization_options": {
-				"cargo": { "features": [], "extraArgs": [] },
-				"files": {
-					"exclude": [
-						"docs",
-						"website",
-						"README.md",
-						"CHANGELOG.md",
-						"ROADMAP.md",
-						"TODO.md",
-						"scripts",
-						"CONTRIBUTING.md",
-						"READMEs"
-					]
-				}
-			}
-		}
-	},
-	"ensure_final_newline_on_save": true,
-	"file_scan_exclusions": [
-		"**/.git",
-		"**/.svn",
-		"**/.hg",
-		"**/.jj",
-		"**/.DS_Store",
-		"**/Thumbs.db"
-	]
+  "languages": { "JSON": { "tab_size": 2 }, "JSONC": { "tab_size": 2 } },
+  "line_ending": "enforce_lf",
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": { "features": [], "extraArgs": [] },
+        "files": {
+          "exclude": [
+            "docs",
+            "website",
+            "README.md",
+            "CHANGELOG.md",
+            "ROADMAP.md",
+            "TODO.md",
+            "scripts",
+            "CONTRIBUTING.md",
+            "READMEs"
+          ]
+        }
+      }
+    }
+  },
+  "ensure_final_newline_on_save": true,
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.svn",
+    "**/.hg",
+    "**/.jj",
+    "**/.DS_Store",
+    "**/Thumbs.db"
+  ]
 }
