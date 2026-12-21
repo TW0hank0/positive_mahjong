@@ -195,9 +195,9 @@ def main():
 
 def check() -> None | tuple[str, int, str, str]:
     commands = [
-        (["cargo", "check", "--workspace"], "."),
-        (["uv", "run", "license_check.py"], "scripts"),
-        (["uv", "run", "build_license.py"], "scripts"),
+        (["cargo", "check", "--locked", "--workspace"], "."),
+        (["uv", "run", "--locked", "license_check.py"], "scripts"),
+        (["uv", "run", "--locked", "build_license.py"], "scripts"),
         (["ty", "check", "."], "scripts"),
         (["ruff", "check", "."], "scripts"),
         (["tombi", "lint"], "."),
