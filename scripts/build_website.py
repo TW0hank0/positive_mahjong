@@ -499,7 +499,7 @@ def build_files_page(dir_path: str, links: dict[str, str]):
         _ = shutil.copy2(include_file.abs_path, cto)
         files_summary += f"""
         <div class="dlable-file">
-          <a href="./uid/{uid}" target="_blank" download>
+          <a href="./uid/{uid}" target="_blank" download="{os.path.basename(include_file.abs_path) if include_file.rename is None else include_file.rename}">
           {os.path.basename(include_file.abs_path) if include_file.rename is None else include_file.rename}
           </a>
         </div>"""
