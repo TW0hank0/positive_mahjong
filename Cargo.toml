@@ -21,7 +21,7 @@ exclude = ["crates/pmj-client-desktop-base/"]
 [workspace.package]
 version = "0.2.0-dev"
 edition = "2024"
-rust-version = "1.94"  # not really, needs nightly toolchain
+rust-version = "1.100.0"  # not really, needs nightly toolchain
 repository = "https://gitlab.com/TW0hank0/positive_mahjong"
 license = "AGPL-3.0-only"
 
@@ -31,7 +31,7 @@ console_error_panic_hook = { version = "=0.1.7" }
 crossbeam = "=0.8.5"
 dirs = "=7.0.0"
 godot = { version = "=0.5.6", features = ["api-4-6"] }
-iced = { version = "=0.15.0-dev", features = ["advanced", "canvas", "crisp", "debug", "fira-sans", "image", "linux-theme-detection", "svg", "thread-pool", "wayland-decorations", "web-colors", "wgpu", "x11"] }
+iced = { version = "=0.15.0-dev", features = ["advanced", "canvas", "debug", "image", "linux-theme-detection", "vello-cpu-multithreading"] }
 image = {
     version = "=0.25.10",
     features = [
@@ -88,4 +88,4 @@ incremental = false
 codegen-units = 1
 
 [patch.crates-io]
-iced = { git = "https://github.com/iced-rs/iced.git", rev = "280cd8f" }
+iced = { git = "https://github.com/iced-rs/iced.git", rev = "1778a67" }

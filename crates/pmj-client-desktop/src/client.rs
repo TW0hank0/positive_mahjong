@@ -629,7 +629,7 @@ impl Client {
                                     Row::new()
                                         .padding(3)
                                         .push(button(text("<")).on_press_maybe(
-                                            if card_index == 1 {
+                                            if card_index == 0 {
                                                 None
                                             } else {
                                                 Some(Message::Play(PlayMsg::PrefCardMoveForward(
