@@ -14,11 +14,11 @@
 # 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 name: Renovate GitLab Projects
 on:
-  # 設定定時觸發，每 2 小時 UTC
+  # 定時觸發
   schedule:
-    - cron: 0 */2 * * *
+    - cron: 0 */5 * * *
   # 支援在 GitHub 上手動點擊觸發
-  workflow_dispatch: 
+  workflow_dispatch:
 # push:
 #   branches:
 #     - master
@@ -30,9 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run Renovate action
-        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5  # v48.0.1
+        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
         env:
           # 告訴 Renovate 平臺是 GitLab
           RENOVATE_PLATFORM: gitlab

@@ -110,11 +110,6 @@ iced-GUI + ratatui-TUI + clap-CLI
 
 #### mise 管理工具版本
 
-#### mr.py
-
-- [ ] 不重複檢查
-- [ ] 在 RequestsReview 時檢查
-
 #### i18n/l10n
 
 try fluent?
@@ -122,3 +117,7 @@ try fluent?
 ---
 
 ## 已完成
+
+#### mr.py
+
+- [x] 不重複檢查

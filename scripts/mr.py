@@ -117,63 +117,79 @@ def main():
             LOGGER.info(
                 f"MR !{mr_iid} is not approved by @{REQUIRED_APPROVER_USERNAME}, Skipped."
             )
-            continue
-        else:
-            current_user_approved = (
-                current_user_id in approved_by_userid
-                or current_username in approved_by_username
-            )
-            LOGGER.info(
-                f"MR !{mr_iid} is approved by @{REQUIRED_APPROVER_USERNAME}. Fetching code..."
-            )
-            util.run_cmd(
-                ["git", "clone", f"https://gitlab.com/{PROJECT}.git", WORK_DIR],
-                cwd=WORK_DIR,
-            )
-            fetch_ref = f"refs/merge-requests/{mr_iid}/head"
-            util.run_cmd(["git", "fetch", "origin", fetch_ref], cwd=WORK_DIR)
-            util.run_cmd(["git", "checkout", "FETCH_HEAD"], cwd=WORK_DIR)
-            LOGGER.info(f"Successfully checked out MR !{mr_iid}.")
-            mr_note = find_note(mr_detail, current_user_id)
-            mr_commit_info = util.CommitInfo.get_from_git(cwd=WORK_DIR)
-            note_prefix = "<!-- mr-check:"
-            note_suffix = "-->\n\n"
-            if mr_note is not None:
-                prefix_pos = str(mr_note.body).find(note_prefix)
-                suffix_pos = str(mr_note.body).find(note_suffix)
-                sha = str(mr_note.body)[prefix_pos:suffix_pos].replace(" ", "")
-                if sha == mr_commit_info.sha:
-                    upsert_note(
-                        mr_detail,
-                        current_user_id,
-                        mr_note.body + "Skip at `" + util.get_datetime() + "`.",
+            notes = mr_detail.notes.list(get_all=True)
+            comment_check = False
+            LOGGER.debug(f"{notes=}")
+            for note in notes:
+                if note.system is False:
+                    author_id = (
+                        note.author.get("id") if isinstance(note.author, dict) else None
                     )
-                    continue
-            LOGGER.info("Running mr check...")
-            check_result = check()
-            shutil.rmtree(WORK_DIR)
-            msg = f"{note_prefix} {mr_commit_info.sha} {note_suffix}"
-            if check_result is None:
-                msg += f"#### ✅MR Check Passed (!{mr_iid})"
-                LOGGER.info(f"Check SUCCESS: {msg=}")
-                if current_user_approved is False:
-                    mr_detail.approve()
-                mr_detail.save()
-                upsert_note(mr_detail, current_user_id, msg)
-            else:
-                msg += f"#### ❌MR Check Failed (!{mr_iid})"
-                (command, returncode, stdout, stderr) = check_result
-                ansi_decoder = ansi.AnsiDecoder()
-                msg += f"\n\nCommand `{command}` return code `{returncode}`."
-                msg += f"\n\n<details><summary>stdout without ansi code</summary>{ansi_decoder.decode_line(stdout).plain}</details>"
-                msg += f"\n\n<details><summary>stderr without ansi code</summary>{ansi_decoder.decode_line(stderr).plain}</details>"
-                msg += f"\n\n<details><summary>stdout with ansi code</summary>{stdout}</details>"
-                msg += f"\n\n<details><summary>stderr with ansi code</summary>{stderr}</details>"
-                LOGGER.warning(f"Check FAILED: {msg}")
-                if current_user_approved is True:
-                    mr_detail.unapprove()
-                mr_detail.save()
-                upsert_note(mr_detail, current_user_id, msg)
+                    if (
+                        author_id is not None
+                        and author_id == REQUIRED_APPROVER_ID
+                        and str(note.body).startswith(f"@{current_username} check")
+                        is True
+                    ):
+                        comment_check = True
+            if comment_check is False:
+                LOGGER.info(f"MR !{mr_iid} no comment check, Skipped.")
+                continue
+        current_user_approved = (
+            current_user_id in approved_by_userid
+            or current_username in approved_by_username
+        )
+        LOGGER.info(
+            f"MR !{mr_iid} is approved by @{REQUIRED_APPROVER_USERNAME}. Fetching code..."
+        )
+        util.run_cmd(
+            ["git", "clone", f"https://gitlab.com/{PROJECT}.git", WORK_DIR],
+            cwd=WORK_DIR,
+        )
+        fetch_ref = f"refs/merge-requests/{mr_iid}/head"
+        util.run_cmd(["git", "fetch", "origin", fetch_ref], cwd=WORK_DIR)
+        util.run_cmd(["git", "checkout", "FETCH_HEAD"], cwd=WORK_DIR)
+        LOGGER.info(f"Successfully checked out MR !{mr_iid}.")
+        mr_note = find_note(mr_detail, current_user_id)
+        mr_commit_info = util.CommitInfo.get_from_git(cwd=WORK_DIR, cache=False)
+        note_prefix = "<!-- mr-check:"
+        note_suffix = "-->\n\n"
+        if mr_note is not None:
+            prefix_pos = str(mr_note.body).find(note_prefix)
+            suffix_pos = str(mr_note.body).find(note_suffix)
+            sha = str(mr_note.body)[prefix_pos:suffix_pos].replace(" ", "")
+            if sha == mr_commit_info.sha:
+                upsert_note(
+                    mr_detail,
+                    current_user_id,
+                    mr_note.body + "Skip at `" + util.get_datetime() + "`.",
+                )
+                continue
+        LOGGER.info("Running mr check...")
+        check_result = check()
+        shutil.rmtree(WORK_DIR)
+        msg = f"{note_prefix} {mr_commit_info.sha} {note_suffix}"
+        if check_result is None:
+            msg += f"#### ✅MR Check Passed (!{mr_iid})"
+            LOGGER.info(f"Check SUCCESS: {msg=}")
+            if current_user_approved is False:
+                mr_detail.approve()
+            mr_detail.save()
+            upsert_note(mr_detail, current_user_id, msg)
+        else:
+            msg += f"#### ❌MR Check Failed (!{mr_iid})"
+            (command, returncode, stdout, stderr) = check_result
+            ansi_decoder = ansi.AnsiDecoder()
+            msg += f"\n\nCommand `{command}` return code `{returncode}`."
+            msg += f"\n\n<details><summary>stdout without ansi code</summary>{ansi_decoder.decode_line(stdout).plain}</details>"
+            msg += f"\n\n<details><summary>stderr without ansi code</summary>{ansi_decoder.decode_line(stderr).plain}</details>"
+            msg += f"\n\n<details><summary>stdout with ansi code</summary>{stdout}</details>"
+            msg += f"\n\n<details><summary>stderr with ansi code</summary>{stderr}</details>"
+            LOGGER.warning(f"Check FAILED: {msg}")
+            if current_user_approved is True:
+                mr_detail.unapprove()
+            mr_detail.save()
+            upsert_note(mr_detail, current_user_id, msg)
     LOGGER.info("mr script finish")
 
 
