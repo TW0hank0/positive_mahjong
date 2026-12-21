@@ -559,11 +559,14 @@ pub struct PositiveMahjong {
     /// 未被 使用/抽取 的牌
     unused_card: Vec<PMJCard>,
     msg_mgr: MessageMgr,
+    room_msg_rx:crossbeam::channel::Receiver<mode_shared::ServerRoomMsg>,
+    room_msg_tx:crossbeam::channel::Sender<mode_shared::ServerRoomMsg>,
     room_msgs: sync::Arc<sync::RwLock<Vec<mode_shared::ServerRoomMsg>>>,
 }
 
 impl PositiveMahjong {
     pub fn new() -> Self {
+        let (room_msg_tx,room_msg_rx)=crossbeam::channel::bounded(150);
         let mut unused_card: Vec<PMJCard> = Vec::with_capacity(
             const {
                 9 * 4 * 3
@@ -658,6 +661,8 @@ impl PositiveMahjong {
             is_game_start: false,
             unused_card,
             msg_mgr: MessageMgr::new(Vec::new()),
+            room_msg_rx,
+            room_msg_tx,
             room_msgs: sync::Arc::new(sync::RwLock::new(Vec::new())),
         }
     }

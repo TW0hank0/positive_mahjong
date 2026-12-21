@@ -314,9 +314,8 @@ impl Toast {
             ..Default::default()
         }
     }
-    pub fn set_sucessful(mut self) -> Self {
-        self.level = ToastLevel::Sucessful;
-        self
+    pub fn set_sucessful(self) -> Self {
+        Self { level: ToastLevel::Sucessful, ..self}
     }
     pub fn set_info(mut self) -> Self {
         self.level = ToastLevel::Info;
