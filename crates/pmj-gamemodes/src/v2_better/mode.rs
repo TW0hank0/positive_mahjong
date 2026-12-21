@@ -338,7 +338,7 @@ fn handle_client(tcp_stream: TcpStream, backend: sync::Arc<sync::RwLock<Positive
                                 }
                             };
                             let resp_msg = serde_json::to_string(&resp).unwrap();
-                            wsender.send(tungstenite::Message::Text(resp_msg.into()));
+                            let _=wsender.send(tungstenite::Message::Text(resp_msg.into()));
                             info!("已回復客戶端初訊息。");
                             trace!("因為連接並回覆初訊息，將定期發送 Ping。");
                             loop {
@@ -1066,7 +1066,7 @@ impl PositiveMahjong {
                                         ),
                                     ))
                                     .unwrap();
-                                player.player_ws.write_sender.send(tungstenite::Message::Text(msg.into()));
+                                let _=player.player_ws.write_sender.send(tungstenite::Message::Text(msg.into()));
                             }
                             {
                                 let msg =
@@ -1447,7 +1447,7 @@ impl PositiveMahjong {
                                 ),
                             ))
                             .unwrap();
-                        self.players.par_iter().for_each(|p| {p.player_ws.write_sender.send(tungstenite::Message::Text(msg_to_else_player.clone().into()));});
+                        self.players.par_iter().for_each(|p| {let _=p.player_ws.write_sender.send(tungstenite::Message::Text(msg_to_else_player.clone().into()));});
                         last_action_need_throw = false;
                     } else {
                         warn!("玩家無此卡牌！");

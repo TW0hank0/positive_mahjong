@@ -18,7 +18,7 @@
 use std::{
     net,
     sync::{Arc, RwLock},
-    thread, time,
+    thread,
 };
 
 use iced::{
@@ -27,11 +27,13 @@ use iced::{
 };
 use tracing::{info, warn};
 
-use pmj_desktop::shared::{ContainerStyles, Toast, ToastManager};
-use pmj_shared::shared::PROJECT_NAME;
+use pmj_desktop::shared::{ButtonStyles, ContainerStyles, Toast, ToastManager};
+use pmj_shared::shared::{PROJECT_NAME, FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES};
 
 use crate::MEMBER_NAME;
 
+const MATERIAL_SYMBOLS_OUTLINED: iced::font::Font =
+    iced::font::Font::new("Material Symbols Outlined");
 // const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::with_name("Noto Sans TC");
 
 pub fn main() -> iced::Result {
@@ -58,6 +60,7 @@ pub enum V2BetterMsg {
     TInputRoomMsgChange(String),
     StartGame,
     FetchPlayer,
+    RefreshRoomMsg,
 }
 
 #[derive(Debug, Clone)]
@@ -86,6 +89,9 @@ pub struct V2BetterState {
     local_ipv6_address: net::IpAddr,
     ip_port: u16,
     players: Vec<pmj_gamemodes::v2_better::shared::PMJPlayer>,
+    room_msgs: Vec<pmj_gamemodes::v2_better::shared::ServerRoomMsg>,
+    room_msg_send_tx:crossbeam::channel::Sender<pmj_gamemodes::v2_better::shared::ServerRoomMsg>,
+    room_msg_read_rx:crossbeam::channel::Receiver<pmj_gamemodes::v2_better::shared::ServerRoomMsg>
 }
 
 #[derive(Debug)]
@@ -96,12 +102,13 @@ struct ServerGUI {
 }
 
 impl ServerGUI {
-    fn new() -> Self {
-        Self {
+    fn new() -> (Self, Task<Messages>) {
+        (Self {
             scene: ServerScene::Home,
             theme: iced::Theme::TokyoNight,
             toast: ToastManager::new_and_add(MEMBER_NAME.to_string()),
-        }
+        }, iced::font::load(FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES)
+            .discard())
     }
 
     fn update(&mut self, msg: Messages) -> iced::Task<Messages> {
@@ -117,6 +124,12 @@ impl ServerGUI {
                         info!("第四代網路地址：{}", ipv4_address.to_string());
                         info!("第六代網路地址：{}", ipv6_address.to_string());
                         info!("端口：{}", ip_port);
+                        let (room_msg_send_tx, room_msg_read_rx) =match backend.read() {
+                            Ok(guard)=>{
+                                (guard.room_msg_send_tx.clone(), guard.room_msg_read_rx.clone())
+                            }
+                            Err(e) => {panic!("backend.read error: {:?}", e);}
+                        };
                         self.scene = ServerScene::V2BetterServer(V2BetterState {
                             backend,
                             game_status: GameStatus::Room,
@@ -125,6 +138,8 @@ impl ServerGUI {
                             local_ipv6_address: ipv6_address,
                             ip_port,
                             players: Vec::new(),
+                            room_msgs:Vec::new(),
+                            room_msg_read_rx,room_msg_send_tx,
                         })
                     }
                 },
@@ -137,6 +152,23 @@ impl ServerGUI {
                     warn!("update: warn scene");
                 }
                 ServerScene::V2BetterServer(ref mut v2_state) => match v2_msg {
+                    V2BetterMsg::RefreshRoomMsg => {
+                        while !v2_state.room_msg_read_rx.is_empty() {
+                            match v2_state.room_msg_read_rx.recv() {
+                                Ok(rmsg)=> {v2_state.room_msgs.push(
+                                    rmsg
+                                );}
+                                Err(e)=>{
+                                    warn!("RefreshRoomMsg: {:?}", e);
+                                    self.toast.add(
+                                        Toast::new(format!("RefreshRoomMsg: {:?}", e))
+                                            .set_warning()
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     V2BetterMsg::FetchPlayer => match v2_state.backend.try_read() {
                         Ok(guard) => {
                             v2_state.players = guard.get_players_info();
@@ -162,22 +194,11 @@ impl ServerGUI {
                         v2_state.tinput_room_msg = room_msg_draft;
                     }
                     V2BetterMsg::SendRoomMsg => {
-                        let thread_backend = v2_state.backend.clone();
                         let msg = v2_state.tinput_room_msg.clone();
-                        thread::spawn(move || {
-                            loop {
-                                match thread_backend.try_read() {
-                                    Ok(guard) => {
-                                        guard.say_root_msg(msg);
-                                        break;
-                                    }
-                                    Err(e) => {
-                                        warn!("update: {}", e);
-                                        thread::sleep(time::Duration::from_millis(750));
-                                    }
-                                }
-                            }
-                        });
+                        match v2_state.room_msg_send_tx.send(pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(msg)) {
+                            Ok(_)=>{}
+                            Err(e) => {self.toast.add(Toast::new(format!("SendRoomMsg: {}", e)).set_warning());}
+                        }
                         v2_state.tinput_room_msg.clear();
                     }
                 },
@@ -271,11 +292,45 @@ impl ServerGUI {
                         button(text("Send"))
                             .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
                             .width(Length::Shrink)
+                            .style(ButtonStyles::PrimaryRounded.style())
                             .boxed(),
+                        button(text("Refresh"))
+                            .on_press(Messages::V2Better(V2BetterMsg::RefreshRoomMsg))
+                            .style(ButtonStyles::PrimaryRounded.style())
+                            .boxed()
                     ])
                     .spacing(5)
                     .width(Length::Fill)
                 };
+                let rmsg_view = v2_state.room_msgs.iter().enumerate().fold(Column::new().spacing(10), |layout, (rmsg_num, rmsg)| {
+                    let (said_player, said_text) = match rmsg {
+                        pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
+                            said_player,
+                            said_text,
+                        ) => (format!("玩家 @{}", said_player), said_text),
+                        pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(
+                            said_text,
+                        ) => (String::from("房主 @Root"), said_text),
+                    };
+
+                        layout.push(Row::with_children([
+                                                                    text(rmsg_num)
+                                                                        .size(18)
+                                                                        .style(|t: &iced::Theme| {
+                                                                            let p = t.palette();
+                                                                            text::Style {
+                                                                                color: Some(p.primary.base.color),
+                                                                                ..Default::default()
+                                                                            }
+                                                                        }).boxed(),
+                                                                    text(said_player).size(16).boxed(),
+                                                                    text("\u{e5c8}")
+                                                                        .font(MATERIAL_SYMBOLS_OUTLINED)
+                                                                        .size(14)
+                                                                        .align_y(alignment::Vertical::Center).boxed(),
+                                                                    text(said_text).size(16).boxed(),
+                        ]))
+                });
                 let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
                     button(text("開始遊戲"))
                         .on_press(Messages::V2Better(V2BetterMsg::StartGame))
@@ -327,6 +382,7 @@ impl ServerGUI {
                 Column::with_children([
                     ip_bar.boxed(),
                     rmsg_bar.boxed(),
+                    rmsg_view.boxed(),
                     start_btn,
                     player_infos.boxed(),
                 ])

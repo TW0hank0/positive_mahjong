@@ -27,6 +27,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { workspace = true }
+crossbeam.workspace = true
 iced = { workspace = true }
 image = { workspace = true }
 local-ip-address = { workspace = true }

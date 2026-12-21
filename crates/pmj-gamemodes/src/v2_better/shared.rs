@@ -15,8 +15,7 @@
 
 //! V2Better 資料
 
-use std::{self, fmt::Display, net, sync};
-use tungstenite;
+use std::{self, fmt::Display, net};
 use pmj_shared::shared::WebsocketConnection;
 
 pub const MAX_PLAYER_COUNT: u8 = 4;

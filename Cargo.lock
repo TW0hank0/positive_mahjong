@@ -3292,6 +3292,7 @@ name = "pmj-server-desktop"
 version = "0.2.0-dev"
 dependencies = [
  "clap",
+ "crossbeam",
  "iced",
  "image",
  "local-ip-address",
