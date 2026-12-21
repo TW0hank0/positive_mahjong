@@ -74,7 +74,7 @@ impl fmt::Display for GameModes {
     }
 }
 
-pub const SERVER_CONFIG_FILE_NAME: &str = "pmj_server_config.json";
+/* pub const SERVER_CONFIG_FILE_NAME: &str = "pmj_server_config.json";
 
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct PMJServerConfig {
@@ -102,7 +102,7 @@ pub fn read_server_config() -> PMJServerConfig {
         .ok();
         default_config
     }
-}
+} */
 
 pub fn init_tracing_fmt(member_name: &str) -> tracing_appender::non_blocking::WorkerGuard {
     let log_dir_path = dirs::data_local_dir()

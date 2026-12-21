@@ -957,7 +957,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 [[package]]
 name = "cryoglyph"
 version = "0.1.0"
-source = "git+https://github.com/iced-rs/cryoglyph.git?rev=cf38ed5ea0cfe95270b31ced2910560a7fcc5003#cf38ed5ea0cfe95270b31ced2910560a7fcc5003"
+source = "git+https://github.com/iced-rs/cryoglyph.git?rev=17d6afa0e38909f27e0188c62eb32713209fcb6a#17d6afa0e38909f27e0188c62eb32713209fcb6a"
 dependencies = [
  "cosmic-text",
  "etagere",
@@ -1039,12 +1039,6 @@ name = "data-encoding"
 version = "2.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d7a1e2f27636f116493b8b860f5546edb47c8d8f8ea73e1d2a20be88e28d1fea"
-
-[[package]]
-name = "data-url"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
 name = "deflate64"
@@ -1392,12 +1386,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "float-cmp"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
-
-[[package]]
 name = "float_next_after"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1445,7 +1433,7 @@ version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbc773e24e02d4ddd8395fd30dc147524273a83e54e0f312d986ea30de5f5646"
 dependencies = [
- "roxmltree 0.20.0",
+ "roxmltree",
 ]
 
 [[package]]
@@ -1950,7 +1938,7 @@ dependencies = [
 [[package]]
 name = "iced"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_core",
  "iced_debug",
@@ -1967,7 +1955,7 @@ dependencies = [
 [[package]]
 name = "iced_beacon"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bincode",
  "futures",
@@ -1982,7 +1970,7 @@ dependencies = [
 [[package]]
 name = "iced_core"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bitflags",
  "bytes",
@@ -2002,7 +1990,7 @@ dependencies = [
 [[package]]
 name = "iced_debug"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_beacon",
  "iced_core",
@@ -2013,7 +2001,7 @@ dependencies = [
 [[package]]
 name = "iced_devtools"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_debug",
  "iced_program",
@@ -2024,7 +2012,7 @@ dependencies = [
 [[package]]
 name = "iced_futures"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "futures",
  "iced_core",
@@ -2037,7 +2025,7 @@ dependencies = [
 [[package]]
 name = "iced_graphics"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bitflags",
  "bytemuck",
@@ -2057,7 +2045,7 @@ dependencies = [
 [[package]]
 name = "iced_program"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_graphics",
  "iced_runtime",
@@ -2066,7 +2054,7 @@ dependencies = [
 [[package]]
 name = "iced_renderer"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_graphics",
  "iced_vello_cpu",
@@ -2078,7 +2066,7 @@ dependencies = [
 [[package]]
 name = "iced_runtime"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bytes",
  "iced_core",
@@ -2089,13 +2077,12 @@ dependencies = [
 [[package]]
 name = "iced_vello_cpu"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bytemuck",
  "iced_debug",
  "iced_graphics",
  "log",
- "resvg",
  "rustc-hash 2.1.1",
  "softbuffer",
  "vello_cpu",
@@ -2104,7 +2091,7 @@ dependencies = [
 [[package]]
 name = "iced_wgpu"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "bitflags",
  "bytemuck",
@@ -2115,7 +2102,6 @@ dependencies = [
  "iced_graphics",
  "log",
  "lyon",
- "resvg",
  "rustc-hash 2.1.1",
  "thiserror 2.0.18",
  "wgpu",
@@ -2124,7 +2110,7 @@ dependencies = [
 [[package]]
 name = "iced_widget"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "iced_renderer",
  "iced_runtime",
@@ -2138,7 +2124,7 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.15.0-dev"
-source = "git+https://github.com/iced-rs/iced.git?rev=280cd8f#280cd8f8a6e6478417872597800131e8cbd2bfa6"
+source = "git+https://github.com/iced-rs/iced.git?rev=1778a67#1778a675d3183f40c2e7cc2ab3234fe03cdba734"
 dependencies = [
  "arboard",
  "iced_debug",
@@ -2303,12 +2289,6 @@ dependencies = [
  "byteorder-lite",
  "quick-error",
 ]
-
-[[package]]
-name = "imagesize"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
 
 [[package]]
 name = "imgref"
@@ -3285,6 +3265,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ordered-channel"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95be4d57809897b5a7539fc15a7dfe0e84141bc3dfaa2e9b1b27caa90acf61ab"
+dependencies = [
+ "crossbeam-channel",
+]
+
+[[package]]
 name = "ordered-float"
 version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3402,12 +3391,6 @@ dependencies = [
  "hashbrown 0.15.5",
  "indexmap",
 ]
-
-[[package]]
-name = "pico-args"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5be167a7af36ee22fe3115051bc51f6e6c7054c9348e28deb4f49bd6f705a315"
 
 [[package]]
 name = "pin-project"
@@ -4012,28 +3995,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
-name = "resvg"
-version = "0.48.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67e3803f97b999e80cbf7c6ecdd07a8102204d92e1633cf48783720c521196bd"
-dependencies = [
- "bytemuck",
- "log",
- "pico-args",
- "rgb",
- "svgtypes",
- "tiny-skia",
- "usvg",
-]
-
-[[package]]
 name = "rgb"
 version = "0.8.53"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4"
-dependencies = [
- "bytemuck",
-]
 
 [[package]]
 name = "ring"
@@ -4054,15 +4019,6 @@ name = "roxmltree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
-
-[[package]]
-name = "roxmltree"
-version = "0.21.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
-dependencies = [
- "memchr",
-]
 
 [[package]]
 name = "rustc-hash"
@@ -4364,21 +4320,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
-name = "simplecss"
-version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a9c6883ca9c3c7c90e888de77b7a5c849c779d25d74a1269b0218b14e8b136c"
-dependencies = [
- "log",
-]
-
-[[package]]
-name = "siphasher"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ee5873ec9cce0195efcb7a4e9507a04cd49aec9c83d0389df45b1ef7ba2e649"
-
-[[package]]
 name = "skrifa"
 version = "0.37.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4534,9 +4475,6 @@ name = "strict-num"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6637bab7722d379c8b41ba849228d680cc12d0a45ba1fa2b48f2a30577a06731"
-dependencies = [
- "float-cmp",
-]
 
 [[package]]
 name = "strsim"
@@ -4555,16 +4493,6 @@ name = "svg_fmt"
 version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0193cc4331cfd2f3d2011ef287590868599a2f33c3e69bc22c1a3d3acf9e02fb"
-
-[[package]]
-name = "svgtypes"
-version = "0.16.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f12b12995e3638c70618c1facb1ce65302f6a6f706b675f07c58a5d7391120e"
-dependencies = [
- "kurbo",
- "siphasher",
-]
 
 [[package]]
 name = "swash"
@@ -4752,7 +4680,6 @@ dependencies = [
  "bytemuck",
  "cfg-if",
  "log",
- "png",
  "tiny-skia-path",
 ]
 
@@ -5070,25 +4997,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "usvg"
-version = "0.48.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "977d0a4abdef933f424a99fe09f95576e089b90aebc6f016a3bc813762493e91"
-dependencies = [
- "data-url",
- "imagesize",
- "kurbo",
- "log",
- "pico-args",
- "roxmltree 0.21.2",
- "simplecss",
- "siphasher",
- "strict-num",
- "svgtypes",
- "tiny-skia-path",
-]
-
-[[package]]
 name = "utf8_iter"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5151,10 +5059,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d6b3db720c5d3aa8783cb1c042d8a77142df70bd0f742dc9005f6d6efe33ebf"
 dependencies = [
  "bytemuck",
+ "crossbeam-channel",
  "fearless_simd",
  "fearless_simd_macros",
  "glifo",
  "hashbrown 0.17.2",
+ "ordered-channel",
+ "rayon",
+ "thread_local",
  "vello_common",
 ]
 
