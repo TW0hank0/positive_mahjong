@@ -650,7 +650,7 @@ impl Client {
                             Row::new().spacing(7).padding(5),
                             |layout, (card_index, card)| {
                                 layout.push(
-                                    button(
+                                    button(container(
                                         Column::new()
                                             .padding(5)
                                             .width(120)
@@ -705,7 +705,7 @@ impl Client {
                                                     )
                                                     .boxed(),
                                             )
-                                            .boxed(),
+                                            .boxed(),).style(|theme: &iced::Theme|{if play_state.selected_cards.contains(card){ContainerStyles::SecondaryOutlined.style()(theme)}else{container::transparent(theme)}} ).boxed()
                                     )
                                     .style(ButtonStyles::PrimaryOutlined.style())
                                     .on_press(Message::Play(PlayMsg::ToggleSelectCard(

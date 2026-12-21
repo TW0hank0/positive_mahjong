@@ -27,6 +27,7 @@ pub const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::new("Noto San
 #[derive(Debug)]
 pub enum ContainerStyles {
     PrimaryOutlined,
+    SecondaryOutlined,
     BackgroundOutlined,
 }
 
@@ -38,6 +39,17 @@ impl ContainerStyles {
                 container::Style {
                     border: Border {
                         color: p.primary.base.color,
+                        width: 0.7,
+                        radius: border::radius(8),
+                    },
+                    ..Default::default()
+                }
+            },
+            Self::SecondaryOutlined => |theme: &iced::Theme| {
+                let p = theme.palette();
+                container::Style {
+                    border: Border {
+                        color: p.secondary.base.color,
                         width: 0.7,
                         radius: border::radius(8),
                     },
