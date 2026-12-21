@@ -160,7 +160,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CODEBERG_PAT_TOKEN: ${{ secrets.CODEBERG_PAT_TOKEN }}
-          GITLAB_PAT_TOKEN: ${{ secrets.GL_PAT }}
+          GITLAB_PAT_TOKEN: ${{ secrets.WORKFLOW_RELEASES_GITLAB_TOKEN }}
         run: |
           cd scripts
           uv run releases.py

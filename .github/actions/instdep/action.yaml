@@ -18,7 +18,7 @@ runs:
   using: composite
   steps:
     - name: Install uv
-      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
     - name: Remove Snap
       if: runner.os == 'Linux'
@@ -41,11 +41,10 @@ runs:
       with:
         make-default: false
 
-    - name: check uv install and install cpython
+    - name: check uv install
       shell: bash
       run: |
         uv self version
-        uv python install cpython-3.15
 
     - name: install rustup on Windows
       if: runner.os == 'Windows'
@@ -103,7 +102,7 @@ runs:
       run: |
         cd scripts
         uv venv
-        uv sync
+        uv sync --locked
         cd ..
     - name: restore third-party license cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

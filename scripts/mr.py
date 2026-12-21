@@ -15,10 +15,11 @@
 
 import logging
 import os
+import shutil
 import sys
 
 import gitlab
-from rich.ansi import re_ansi
+from rich import ansi
 from rich.logging import RichHandler
 
 import util
@@ -33,16 +34,24 @@ LOGGER.setLevel(logging.DEBUG)
 LOGGER.addHandler(RichHandler(logging.DEBUG))
 
 
-def upsert_note(mr_obj, current_user_id: int, new_body: str):
+def find_note(mr_obj, current_user_id: int):
     notes = mr_obj.notes.list(get_all=True)
     LOGGER.debug(f"{notes=}")
     target_note = None
     for note in notes:
         if note.system is False:
             author_id = note.author.get("id") if isinstance(note.author, dict) else None
-            if author_id is not None and author_id == current_user_id:
+            if (
+                author_id is not None
+                and author_id == current_user_id
+                and str(note.body).startswith("<!-- mr-check:") is True
+            ):
                 target_note = note
-                break
+    return target_note
+
+
+def upsert_note(mr_obj, current_user_id: int, new_body: str):
+    target_note = find_note(mr_obj, current_user_id)
     new_body += "\n---\nCheck using mr-check script."
     if target_note is not None:
         target_note.body = new_body + "\nupdated at `" + util.get_datetime() + "`."
@@ -61,11 +70,6 @@ def main():
     if private_token is None:
         LOGGER.error("`GITLAB_TOKEN` environment variable is not set")
         sys.exit(1)
-
-    util.run_cmd(
-        ["git", "clone", f"https://gitlab.com/{PROJECT}.git", WORK_DIR],
-        cwd=WORK_DIR,
-    )
     gl = gitlab.Gitlab(private_token=private_token)
     gl.auth()
     if gl.user is None:
@@ -113,57 +117,79 @@ def main():
             LOGGER.info(
                 f"MR !{mr_iid} is not approved by @{REQUIRED_APPROVER_USERNAME}, Skipped."
             )
-            continue
-        else:
-            if (
-                current_user_id in approved_by_userid
-                or current_username in approved_by_username
-            ):
-                current_user_approved = True
-                for approved_by_detail in approvals.approved_by:
-                    if (
-                        approved_by_detail["user"]["id"] == current_user_id
-                        and approvals.updated_at >= approved_by_detail["approved_at"]
-                    ):
-                        mr_detail.commits(get_all=True)
-                        mr_detail.pprint()
-                        break
-                else:
-                    LOGGER.info(
-                        f"Already checked (already approved by {current_user_id})."
+            notes = mr_detail.notes.list(get_all=True)
+            comment_check = False
+            LOGGER.debug(f"{notes=}")
+            for note in notes:
+                if note.system is False:
+                    author_id = (
+                        note.author.get("id") if isinstance(note.author, dict) else None
                     )
-                    continue
-            else:
-                current_user_approved = False
-            LOGGER.info(
-                f"MR !{mr_iid} is approved by @{REQUIRED_APPROVER_USERNAME}. Fetching code..."
-            )
-            fetch_ref = f"refs/merge-requests/{mr_iid}/head"
-            util.run_cmd(["git", "fetch", "origin", fetch_ref], cwd=WORK_DIR)
-            util.run_cmd(["git", "checkout", "FETCH_HEAD"], cwd=WORK_DIR)
-            LOGGER.info(f"Successfully checked out MR !{mr_iid}.")
-            LOGGER.info("Running mr check...")
-            check_result = check()
-            if check_result is None:
-                msg = f"#### ✅MR Check Passed (!{mr_iid})"
-                LOGGER.info(f"Check SUCCESS: {msg=}")
-                if current_user_approved is False:
-                    mr_detail.approve()
-                mr_detail.save()
-                upsert_note(mr_detail, current_user_id, msg)
-            else:
-                msg = f"#### ❌MR Check Failed (!{mr_iid})"
-                (command, returncode, stdout, stderr) = check_result
-                msg += f"\n\nCommand `{command}` return code `{returncode}`."
-                msg += f"\n\n<details><summary>stdout without ansi code</summary>{re_ansi.sub(stdout, '')}</details>"
-                msg += f"\n\n<details><summary>stderr without ansi code</summary>{re_ansi.sub(stderr, '')}</details>"
-                msg += f"\n\n<details><summary>stdout with ansi code</summary>{stdout}</details>"
-                msg += f"\n\n<details><summary>stderr with ansi code</summary>{stderr}</details>"
-                LOGGER.warning(f"Check FAILED: {msg}")
-                if current_user_approved is True:
-                    mr_detail.unapprove()
-                mr_detail.save()
-                upsert_note(mr_detail, current_user_id, msg)
+                    if (
+                        author_id is not None
+                        and author_id == REQUIRED_APPROVER_ID
+                        and str(note.body).startswith(f"@{current_username} check")
+                        is True
+                    ):
+                        comment_check = True
+            if comment_check is False:
+                LOGGER.info(f"MR !{mr_iid} no comment check, Skipped.")
+                continue
+        current_user_approved = (
+            current_user_id in approved_by_userid
+            or current_username in approved_by_username
+        )
+        LOGGER.info(
+            f"MR !{mr_iid} is approved by @{REQUIRED_APPROVER_USERNAME}. Fetching code..."
+        )
+        util.run_cmd(
+            ["git", "clone", f"https://gitlab.com/{PROJECT}.git", WORK_DIR],
+            cwd=WORK_DIR,
+        )
+        fetch_ref = f"refs/merge-requests/{mr_iid}/head"
+        util.run_cmd(["git", "fetch", "origin", fetch_ref], cwd=WORK_DIR)
+        util.run_cmd(["git", "checkout", "FETCH_HEAD"], cwd=WORK_DIR)
+        LOGGER.info(f"Successfully checked out MR !{mr_iid}.")
+        mr_note = find_note(mr_detail, current_user_id)
+        mr_commit_info = util.CommitInfo.get_from_git(cwd=WORK_DIR, cache=False)
+        note_prefix = "<!-- mr-check:"
+        note_suffix = "-->\n\n"
+        if mr_note is not None:
+            prefix_pos = str(mr_note.body).find(note_prefix)
+            suffix_pos = str(mr_note.body).find(note_suffix)
+            sha = str(mr_note.body)[prefix_pos:suffix_pos].replace(" ", "")
+            if sha == mr_commit_info.sha:
+                upsert_note(
+                    mr_detail,
+                    current_user_id,
+                    mr_note.body + "Skip at `" + util.get_datetime() + "`.",
+                )
+                continue
+        LOGGER.info("Running mr check...")
+        check_result = check()
+        shutil.rmtree(WORK_DIR)
+        msg = f"{note_prefix} {mr_commit_info.sha} {note_suffix}"
+        if check_result is None:
+            msg += f"#### ✅MR Check Passed (!{mr_iid})"
+            LOGGER.info(f"Check SUCCESS: {msg=}")
+            if current_user_approved is False:
+                mr_detail.approve()
+            mr_detail.save()
+            upsert_note(mr_detail, current_user_id, msg)
+        else:
+            msg += f"#### ❌MR Check Failed (!{mr_iid})"
+            (command, returncode, stdout, stderr) = check_result
+            ansi_decoder = ansi.AnsiDecoder()
+            msg += f"\n\nCommand `{command}` return code `{returncode}`."
+            msg += f"\n\n<details><summary>stdout without ansi code</summary>{ansi_decoder.decode_line(stdout).plain}</details>"
+            msg += f"\n\n<details><summary>stderr without ansi code</summary>{ansi_decoder.decode_line(stderr).plain}</details>"
+            msg += f"\n\n<details><summary>stdout with ansi code</summary>{stdout}</details>"
+            msg += f"\n\n<details><summary>stderr with ansi code</summary>{stderr}</details>"
+            LOGGER.warning(f"Check FAILED: {msg}")
+            if current_user_approved is True:
+                mr_detail.unapprove()
+            mr_detail.save()
+            upsert_note(mr_detail, current_user_id, msg)
     LOGGER.info("mr script finish")
 
 
@@ -175,6 +201,7 @@ def check() -> None | tuple[str, int, str, str]:
         (["ty", "check", "."], "scripts"),
         (["ruff", "check", "."], "scripts"),
         (["tombi", "lint"], "."),
+        (["biome", "ci"], "."),
     ]
     for command, relpath in commands:
         (check_returncode, check_stdout, check_stderr) = util.run_cmd(

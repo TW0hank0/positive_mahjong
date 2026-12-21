@@ -22,4 +22,4 @@ components = [
     "rustfmt",
     # "rustc-codegen-cranelift"
 ]
-targets = ["aarch64-linux-android", "wasm32-unknown-unknown", "x86_64-linux-android"]
+targets = ["aarch64-linux-android", "x86_64-linux-android"]

@@ -26,3 +26,6 @@
 "pypi:ty" = "1.2.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
 "pypi:tombi" = "1.11.4"
+
+[settings]
+minimum_release_age = "3d"
