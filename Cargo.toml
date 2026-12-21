@@ -50,7 +50,7 @@ image = {
         "webp",
     ]
 }
-local-ip-address = "=0.6.13"
+local-ip-address = "=0.6.15"
 lyon_algorithms = "=1.0.22"
 pmj-client-core = { path = "crates/pmj-client-core" }
 pmj-desktop = { path = "crates/pmj-desktop" }
