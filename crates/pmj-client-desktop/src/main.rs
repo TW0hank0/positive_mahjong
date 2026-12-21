@@ -33,6 +33,7 @@ fn main() {
     .font(FONT_NOTO_SANS_REG)
     .title(client::Client::title)
     .theme(client::Client::theme)
+    .subscription(client::Client::subscription)
     .run();
     match iced_result {
         Ok(_) => {

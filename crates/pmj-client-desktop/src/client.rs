@@ -14,7 +14,9 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Border, Color, Length, Pixels, Task, Widget, alignment, border, task,
+    self, Border, Color, Length, Pixels, Task, Widget, alignment, border,
+    futures::StreamExt,
+    task,
     widget::{
         self, Column, Row, Stack, button, container, rule, scrollable, space, text, text_input,
     },
@@ -41,7 +43,6 @@ pub struct Client {
     scene: ClientScenes,
     theme: iced::Theme,
     toast: ToastManager,
-    instant_ccore: iced::time::Instant,
 }
 
 #[derive(Debug)]
@@ -66,6 +67,7 @@ pub struct PlayState {
     is_start: bool,
     player_id: u8,
     hand_cards: PreferredHandCards,
+    selected_cards: Vec<pmj_gamemodes::v2_better::shared::PMJCard>,
     game_msgs: Vec<(u64, String)>,
     current_turn: Option<u8>,
     ccore: ccore::ClientCore,
@@ -96,7 +98,8 @@ pub enum ConnectingMsg {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlayMsg {
     GetCard,
-    ThrowCard(pmj_gamemodes::v2_better::shared::PMJCard),
+    ThrowCard,
+    ToggleSelectCard(usize),
     PrefCardMoveBehind(usize),
     PrefCardMoveForward(usize),
 }
@@ -149,7 +152,6 @@ impl Client {
                 }),
                 theme: iced::theme::Theme::TokyoNight,
                 toast,
-                instant_ccore: iced::time::Instant::now(),
             },
             iced::font::load(FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES)
                 .discard()
@@ -160,11 +162,10 @@ impl Client {
         match message {
             Message::ToastUpdate => {
                 self.toast.process();
-                return Task::done(Message::ToastUpdate);
+                // return Task::done(Message::ToastUpdate);
             }
             Message::CCoreProcessTask => {
-                if self.instant_ccore.elapsed() >= iced::time::Duration::from_secs_f32(0.4) {
-                    self.instant_ccore = iced::time::Instant::now();
+                {
                     match self.scene {
                         ClientScenes::Play(ref mut play_state) => {
                             play_state.ccore.process_task();
@@ -186,13 +187,21 @@ impl Client {
                                         play_state.is_start = true;
                                     }
                                     play_state.hand_cards.update(gms_v2.cards.clone());
+                                    {
+                                        play_state.selected_cards = play_state
+                                            .selected_cards
+                                            .iter()
+                                            .filter(|card| gms_v2.cards.contains(card))
+                                            .cloned()
+                                            .collect();
+                                    }
                                     play_state.game_msgs.clear();
                                     for (msgid, gmsg) in gms_v2.game_events.clone().iter() {
                                         play_state.game_msgs.push((*msgid, format!("{:?}", gmsg)));
                                     }
                                 }
                             }
-                            return iced::Task::done(Message::CCoreProcessTask);
+                            // return iced::Task::done(Message::CCoreProcessTask);
                         }
                         _ => {
                             let msg = String::from("warn scene");
@@ -222,6 +231,7 @@ impl Client {
                                     ccore,
                                     gm_state,
                                     player_id: gms_v2.player_id,
+                                    selected_cards: Vec::new(),
                                 });
                                 return task::Task::done(Message::CCoreProcessTask);
                             }
@@ -313,15 +323,33 @@ impl Client {
             },
             Message::Play(play_base_message) => match self.scene {
                 ClientScenes::Play(ref mut play_state) => match play_base_message {
+                    PlayMsg::ToggleSelectCard(card_index) => {
+                        if play_state
+                            .selected_cards
+                            .contains(play_state.hand_cards.0.get(card_index).unwrap())
+                        {
+                            play_state.selected_cards.remove(card_index);
+                        } else {
+                            play_state
+                                .selected_cards
+                                .push(play_state.hand_cards.0.get(card_index).unwrap().clone());
+                        }
+                    }
                     PlayMsg::GetCard => {
                         play_state.ccore.player_game_action(
                             pmj_gamemodes::v2_better::shared::PlayerGameActions::GetCard,
                         );
                     }
-                    PlayMsg::ThrowCard(card) => {
-                        play_state.ccore.player_game_action(
-                            pmj_gamemodes::v2_better::shared::PlayerGameActions::ThrowCard(card),
-                        );
+                    PlayMsg::ThrowCard => {
+                        if play_state.selected_cards.len() == 1 {
+                            play_state.ccore.player_game_action(
+                                pmj_gamemodes::v2_better::shared::PlayerGameActions::ThrowCard(
+                                    play_state.selected_cards.get(0).unwrap().clone(),
+                                ),
+                            );
+                        } else {
+                            self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 1, does nothing!")).set_error());
+                        }
                     }
                     PlayMsg::PrefCardMoveBehind(index) => {
                         play_state.hand_cards.move_behind(index);
@@ -402,19 +430,19 @@ impl Client {
                     };
                     Column::with_children([
                         (0..=9)
-                            .fold(Row::new(), |layout, i| {
+                            .fold(Row::new().spacing(5), |layout, i| {
                                 layout.push(vsoft_btn(i.to_string()).boxed())
                             })
                             .boxed(),
                         ALPHABET
                             .iter()
-                            .fold(Row::new(), |layout, i| {
+                            .fold(Row::new().spacing(5), |layout, i| {
                                 layout.push(vsoft_btn(i.to_string()).boxed())
                             })
                             .boxed(),
                         [":", "[", "]", ".", "/", "backspace"]
                             .iter()
-                            .fold(Row::new(), |layout, i| {
+                            .fold(Row::new().spacing(5), |layout, i| {
                                 layout.push(vsoft_btn(i.to_string()).boxed())
                             })
                             .boxed(),
@@ -600,66 +628,112 @@ impl Client {
                 } else {
                     space().boxed()
                 };
-                let controller_bar = {
-                    let pga_bar = Row::with_children([button(text("GetCard"))
-                        .on_press(Message::Play(PlayMsg::GetCard))
-                        .boxed()])
-                    .width(Length::Fill);
-                    let card_bar =
-                        {
-                            play_state.hand_cards.0.iter().enumerate().fold(
-                                Row::new().spacing(7).padding(5),
-                                |layout, (card_index, card)| {
-                                    layout.push(
-                                container(
-                                    Column::new()
-                                .padding(5)
-                                .width(120)
-                                .height(160)
-                                .push(text(card.to_string()).size(18).boxed())
-                                .push(
-                                    text(format!("第 {} 張", card.card_id.clone()))
-                                        .height(Length::Fill)
-                                        .align_y(alignment::Vertical::Bottom)
-                                        .size(15)
-                                        .align_x(alignment::Horizontal::Right).boxed(),
+                let controller_bar = if play_state.is_start {
+                    let pga_bar = container(
+                        Row::with_children([
+                            button("GetCard")
+                                .on_press(Message::Play(PlayMsg::GetCard))
+                                .style(ButtonStyles::PrimaryRounded.style())
+                                .boxed(),
+                            button("ThrowCard")
+                                .on_press(Message::Play(PlayMsg::ThrowCard))
+                                .style(ButtonStyles::PrimaryRounded.style())
+                                .boxed(),
+                        ])
+                        .spacing(10)
+                        .width(Length::Fill)
+                        .boxed(),
+                    )
+                    .style(ContainerStyles::PrimaryOutlined.style());
+                    let card_bar = {
+                        play_state.hand_cards.0.iter().enumerate().fold(
+                            Row::new().spacing(7).padding(5),
+                            |layout, (card_index, card)| {
+                                layout.push(
+                                    button(
+                                        container(
+                                            Column::new()
+                                                .padding(5)
+                                                .width(120)
+                                                .height(160)
+                                                .push(text(card.to_string()).size(18).boxed())
+                                                .push(
+                                                    text(format!("第 {} 張", card.card_id.clone()))
+                                                        .height(Length::Fill)
+                                                        .align_y(alignment::Vertical::Bottom)
+                                                        .size(15)
+                                                        .align_x(alignment::Horizontal::Right)
+                                                        .boxed(),
+                                                )
+                                                .push(rule::horizontal(1).boxed())
+                                                .push(
+                                                    Row::new()
+                                                        .padding(3)
+                                                        .push(
+                                                            button(text("<"))
+                                                                .on_press_maybe(
+                                                                    if card_index == 0 {
+                                                                        None
+                                                                    } else {
+                                                                        Some(Message::Play(
+                                                                    PlayMsg::PrefCardMoveForward(
+                                                                        card_index,
+                                                                    ),
+                                                                ))
+                                                                    },
+                                                                )
+                                                                .boxed(),
+                                                        )
+                                                        .push(space().width(Length::Fill).boxed())
+                                                        .push(
+                                                            button(text(">"))
+                                                                .on_press_maybe(
+                                                                    if card_index
+                                                                        == (play_state
+                                                                            .hand_cards
+                                                                            .0
+                                                                            .len()
+                                                                            - 1)
+                                                                    {
+                                                                        None
+                                                                    } else {
+                                                                        Some(Message::Play(
+                                                                        PlayMsg::PrefCardMoveBehind(
+                                                                            card_index,
+                                                                        ),
+                                                                    ))
+                                                                    },
+                                                                )
+                                                                .boxed(),
+                                                        )
+                                                        .boxed(),
+                                                )
+                                                .boxed(),
+                                        )
+                                        .style(|theme: &iced::Theme| {
+                                            if play_state.selected_cards.contains(card) {
+                                                ContainerStyles::SecondaryOutlined.style()(theme)
+                                            } else {
+                                                container::transparent(theme)
+                                            }
+                                        })
+                                        .boxed(),
+                                    )
+                                    .style(ButtonStyles::PrimaryOutlined.style())
+                                    .on_press(Message::Play(PlayMsg::ToggleSelectCard(
+                                        card_index.clone(),
+                                    )))
+                                    .boxed(),
                                 )
-                                .push(rule::horizontal(1).boxed())
-                                .push(
-                                    Row::new()
-                                        .padding(3)
-                                        .push(button(text("<")).on_press_maybe(
-                                            if card_index == 0 {
-                                                None
-                                            } else {
-                                                Some(Message::Play(PlayMsg::PrefCardMoveForward(
-                                                    card_index,
-                                                )))
-                                            },
-                                        ).boxed())
-                                        .push(space().width(Length::Fill).boxed())
-                                        .push(button(text(">")).on_press_maybe(
-                                            if card_index == (play_state.hand_cards.0.len() - 1) {
-                                                None
-                                            } else {
-                                                Some(Message::Play(PlayMsg::PrefCardMoveBehind(
-                                                    card_index,
-                                                )))
-                                            },
-                                        ).boxed()
-                                        ).boxed()
-                                ).boxed()
-                            ).style(ContainerStyles::BackgroundOutlined.style()).boxed()
-                            )
-                                },
-                            )
-                        };
+                            },
+                        )
+                    };
                     scrollable(
                         container(
                             Column::with_children([pga_bar.boxed(), card_bar.boxed()])
                                 .width(Length::Fill)
                                 .height(Length::Fill)
-                                .spacing(7),
+                                .spacing(15),
                         )
                         .style(|t: &iced::Theme| {
                             let p = t.palette();
@@ -683,6 +757,9 @@ impl Client {
                     ))
                     .height(Length::Shrink)
                     .width(Length::Fill)
+                    .boxed()
+                } else {
+                    space().boxed()
                 };
 
                 Column::with_children([
@@ -757,5 +834,30 @@ impl Client {
 
     pub fn theme(&self) -> iced::theme::Theme {
         self.theme.clone()
+    }
+    pub fn subscription(&self) -> iced::Subscription<Message> {
+        iced::Subscription::run_with(
+            matches!(self.scene, ClientScenes::Play(_)),
+            |send_ccoreupdate| {
+                let thread_ccoreupdate = send_ccoreupdate.clone();
+                iced::stream::channel(64, async move |mut output| {
+                    let (tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                    std::thread::spawn(move || {
+                        let mut tx = tx;
+                        loop {
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.2));
+                            let _ = tx.try_send(Message::CCoreProcessTask);
+                            let _ = tx.try_send(Message::ToastUpdate);
+                        }
+                    });
+                    while let Some(evt) = rx.next().await {
+                        if matches!(evt, Message::CCoreProcessTask) && !thread_ccoreupdate {
+                        } else {
+                            let _ = output.try_send(evt);
+                        }
+                    }
+                })
+            },
+        )
     }
 }

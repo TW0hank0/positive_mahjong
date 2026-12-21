@@ -126,7 +126,11 @@ git push origin {版本}
 
 **2026-12-21**
 
+- 修復：桌面客戶端第一排的偏好位子會 panic!
 - 修復：[mr.py](<./TODO.md#mr.py>) 大量重複檢查
+- 新增 -> cdesktop：選擇卡牌
+- 新增 -> cdesktop：丟牌 UI
+- 新增：WebsocketConnection 跨 crates 管理網路連線
 
 ## [v0.1.1] - 2026-8-17
 

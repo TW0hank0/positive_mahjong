@@ -48,6 +48,7 @@ path = [
     "website/**",
     "mise.toml",
     "mise.lock",
+    "biome.jsonc",
 ]
 precedence = "override"
 

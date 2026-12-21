@@ -15,12 +15,15 @@
 
 //! 通用資料
 
-use std::{env, fmt, fs};
+use std::{
+    env, fmt, fs,
+    sync::{Arc, RwLock},
+    thread, time,
+};
 
 use positive_tool_rs;
 use serde;
-use serde_json;
-use tracing::debug;
+use tracing::{debug, error};
 use tracing_appender;
 
 pub const PROJECT_NAME: &str = "positive_mahjong";
@@ -116,4 +119,77 @@ pub fn init_tracing_fmt(member_name: &str) -> tracing_appender::non_blocking::Wo
     let guard = positive_tool_rs::pt::init_tracing(log_dir_path, Some(member_name.into()));
     debug!("成功初始化日誌。");
     guard
+}
+
+#[derive(Debug, Clone)]
+pub struct WebsocketConnection {
+    ws: Arc<RwLock<tungstenite::WebSocket<std::net::TcpStream>>>,
+    pub read_sender: crossbeam::channel::Sender<()>,
+    pub read_result_receiver: crossbeam::channel::Receiver<tungstenite::Message>,
+    pub write_sender: crossbeam::channel::Sender<tungstenite::Message>,
+    read_receiver: crossbeam::channel::Receiver<()>,
+    read_result_sender: crossbeam::channel::Sender<tungstenite::Message>,
+    write_receiver: crossbeam::channel::Receiver<tungstenite::Message>,
+}
+
+impl WebsocketConnection {
+    pub fn new(raw_ws: tungstenite::WebSocket<std::net::TcpStream>) -> Self {
+        let ws = Arc::new(RwLock::new(raw_ws));
+        let (read_sender, read_receiver) = crossbeam::channel::bounded(150);
+        let (write_sender, write_receiver) = crossbeam::channel::bounded(150);
+        let (read_result_sender, read_result_receiver) = crossbeam::channel::bounded(150);
+        let instance = Self {
+            ws,
+            read_receiver,
+            read_result_receiver,
+            read_result_sender,
+            read_sender,
+            write_receiver,
+            write_sender,
+        };
+        instance.spawn_thread();
+        instance
+    }
+    fn spawn_thread(&self) {
+        let thread_ws = self.ws.clone();
+        let thread_read_r = self.read_receiver.clone();
+        let thread_read_result_s = self.read_result_sender.clone();
+        let thread_write_r = self.write_receiver.clone();
+        thread::spawn(move || match thread_ws.try_write() {
+            Ok(mut guard) => loop {
+                if !thread_write_r.is_empty() {
+                    match thread_write_r.try_recv() {
+                        Ok(message) => {
+                            debug!("guard.send: {:?}", guard.send(message));
+                        }
+                        Err(e) => {
+                            error!("error: {}", e);
+                        }
+                    }
+                }
+                if !thread_read_r.is_empty() {
+                    match thread_read_r.try_recv() {
+                        Ok(_) => match guard.read() {
+                            Ok(message) => {
+                                debug!(
+                                    "thread_read_result_s.send: {:?}",
+                                    thread_read_result_s.send(message)
+                                );
+                            }
+                            Err(e) => {
+                                error!("error: {}", e);
+                            }
+                        },
+                        Err(e) => {
+                            error!("error: {}", e);
+                        }
+                    }
+                }
+                thread::sleep(time::Duration::from_secs_f32(0.1));
+            },
+            Err(e) => {
+                error!("error: {}", e);
+            }
+        });
+    }
 }
