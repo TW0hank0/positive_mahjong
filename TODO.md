@@ -117,6 +117,10 @@ iced-GUI + ratatui-TUI + clap-CLI
 
 try fluent?
 
+#### Improve Documents
+
+Maybe add some json schemes? structs intro?
+
 ---
 
 ## 已完成
