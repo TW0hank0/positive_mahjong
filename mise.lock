@@ -51,10 +51,10 @@ uv = { path = ".mise/locks/pypi-reuse/6.3.0~01232d35", digest = "sha256:2f9804fd
 extras = "charset-normalizer"
 
 [[tools."pypi:ruff"]]
-version = "0.17.6"
+version = "0.17.8"
 backend = "pypi:ruff"
-specifiers = ["0.17.6"]
-uv = { path = ".mise/locks/pypi-ruff/0.17.6", digest = "sha256:07c68723f7cb0c6a9a1ff422cf02b6437385471c97884987728af2a5b0dcee97" }
+specifiers = ["0.17.8"]
+uv = { path = ".mise/locks/pypi-ruff/0.17.8", digest = "sha256:d425b9725b91b5cab38767556cc6de17304b115a9277c143567b3dbdbb2f9951" }
 
 [[tools."pypi:tombi"]]
 version = "1.11.4"
