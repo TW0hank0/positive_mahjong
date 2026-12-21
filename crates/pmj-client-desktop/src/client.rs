@@ -650,62 +650,74 @@ impl Client {
                             Row::new().spacing(7).padding(5),
                             |layout, (card_index, card)| {
                                 layout.push(
-                                    button(container(
-                                        Column::new()
-                                            .padding(5)
-                                            .width(120)
-                                            .height(160)
-                                            .push(text(card.to_string()).size(18).boxed())
-                                            .push(
-                                                text(format!("第 {} 張", card.card_id.clone()))
-                                                    .height(Length::Fill)
-                                                    .align_y(alignment::Vertical::Bottom)
-                                                    .size(15)
-                                                    .align_x(alignment::Horizontal::Right)
-                                                    .boxed(),
-                                            )
-                                            .push(rule::horizontal(1).boxed())
-                                            .push(
-                                                Row::new()
-                                                    .padding(3)
-                                                    .push(
-                                                        button(text("<"))
-                                                            .on_press_maybe(if card_index == 0 {
-                                                                None
-                                                            } else {
-                                                                Some(Message::Play(
+                                    button(
+                                        container(
+                                            Column::new()
+                                                .padding(5)
+                                                .width(120)
+                                                .height(160)
+                                                .push(text(card.to_string()).size(18).boxed())
+                                                .push(
+                                                    text(format!("第 {} 張", card.card_id.clone()))
+                                                        .height(Length::Fill)
+                                                        .align_y(alignment::Vertical::Bottom)
+                                                        .size(15)
+                                                        .align_x(alignment::Horizontal::Right)
+                                                        .boxed(),
+                                                )
+                                                .push(rule::horizontal(1).boxed())
+                                                .push(
+                                                    Row::new()
+                                                        .padding(3)
+                                                        .push(
+                                                            button(text("<"))
+                                                                .on_press_maybe(
+                                                                    if card_index == 0 {
+                                                                        None
+                                                                    } else {
+                                                                        Some(Message::Play(
                                                                     PlayMsg::PrefCardMoveForward(
                                                                         card_index,
                                                                     ),
                                                                 ))
-                                                            })
-                                                            .boxed(),
-                                                    )
-                                                    .push(space().width(Length::Fill).boxed())
-                                                    .push(
-                                                        button(text(">"))
-                                                            .on_press_maybe(
-                                                                if card_index
-                                                                    == (play_state
-                                                                        .hand_cards
-                                                                        .0
-                                                                        .len()
-                                                                        - 1)
-                                                                {
-                                                                    None
-                                                                } else {
-                                                                    Some(Message::Play(
+                                                                    },
+                                                                )
+                                                                .boxed(),
+                                                        )
+                                                        .push(space().width(Length::Fill).boxed())
+                                                        .push(
+                                                            button(text(">"))
+                                                                .on_press_maybe(
+                                                                    if card_index
+                                                                        == (play_state
+                                                                            .hand_cards
+                                                                            .0
+                                                                            .len()
+                                                                            - 1)
+                                                                    {
+                                                                        None
+                                                                    } else {
+                                                                        Some(Message::Play(
                                                                         PlayMsg::PrefCardMoveBehind(
                                                                             card_index,
                                                                         ),
                                                                     ))
-                                                                },
-                                                            )
-                                                            .boxed(),
-                                                    )
-                                                    .boxed(),
-                                            )
-                                            .boxed(),).style(|theme: &iced::Theme|{if play_state.selected_cards.contains(card){ContainerStyles::SecondaryOutlined.style()(theme)}else{container::transparent(theme)}} ).boxed()
+                                                                    },
+                                                                )
+                                                                .boxed(),
+                                                        )
+                                                        .boxed(),
+                                                )
+                                                .boxed(),
+                                        )
+                                        .style(|theme: &iced::Theme| {
+                                            if play_state.selected_cards.contains(card) {
+                                                ContainerStyles::SecondaryOutlined.style()(theme)
+                                            } else {
+                                                container::transparent(theme)
+                                            }
+                                        })
+                                        .boxed(),
                                     )
                                     .style(ButtonStyles::PrimaryOutlined.style())
                                     .on_press(Message::Play(PlayMsg::ToggleSelectCard(
