@@ -315,7 +315,9 @@ class CommitInfo:
         )
 
     @staticmethod
-    def get_from_git(show_cmd: bool = True, cache: bool = True) -> CommitInfo:
+    def get_from_git(
+        show_cmd: bool = True, cache: bool = True, cwd: None | str = None
+    ) -> CommitInfo:
         global cache_commit_info
         if (cache is True) and (cache_commit_info is not None):
             if show_cmd is True:
@@ -323,20 +325,17 @@ class CommitInfo:
             return cache_commit_info
         else:
             command_infos = {
-                "commit_sha": (["git", "rev-parse", "HEAD"], None),
-                "commit_short_sha": (["git", "rev-parse", "--short", "HEAD"], None),
-                "commit_time": (
-                    ["git", "log", "-1", "--format=%cd", "--date=iso"],
-                    None,
-                ),
-                "commit_msg": (["git", "log", "-1", "--format=%B"], None),
-                "committer_name": (["git", "log", "-1", "--format=%cn"], None),
-                "committer_email": (["git", "log", "-1", "--format=%ce"], None),
-                "author_name": (["git", "log", "-1", "--format=%an"], None),
-                "author_email": (["git", "log", "-1", "--format=%ae"], None),
+                "commit_sha": ["git", "rev-parse", "HEAD"],
+                "commit_short_sha": ["git", "rev-parse", "--short", "HEAD"],
+                "commit_time": ["git", "log", "-1", "--format=%cd", "--date=iso"],
+                "commit_msg": (["git", "log", "-1", "--format=%B"]),
+                "committer_name": (["git", "log", "-1", "--format=%cn"]),
+                "committer_email": (["git", "log", "-1", "--format=%ce"]),
+                "author_name": (["git", "log", "-1", "--format=%an"]),
+                "author_email": (["git", "log", "-1", "--format=%ae"]),
             }
             results = {}
-            for key, (cmd, cwd) in command_infos.items():
+            for key, cmd in command_infos.items():
                 (_returncode, stdout, _stderr) = run_cmd(
                     cmd, cwd=fix_path() if cwd is None else cwd, show_command=show_cmd
                 )
