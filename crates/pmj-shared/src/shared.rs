@@ -15,7 +15,11 @@
 
 //! 通用資料
 
-use std::{env, fmt, fs, sync::{Arc, RwLock}, thread, time};
+use std::{
+    env, fmt, fs,
+    sync::{Arc, RwLock},
+    thread, time,
+};
 
 use positive_tool_rs;
 use serde;
@@ -129,46 +133,63 @@ pub struct WebsocketConnection {
 }
 
 impl WebsocketConnection {
-    pub fn new(raw_ws:tungstenite::WebSocket<std::net::TcpStream> )->Self{
+    pub fn new(raw_ws: tungstenite::WebSocket<std::net::TcpStream>) -> Self {
         let ws = Arc::new(RwLock::new(raw_ws));
         let (read_sender, read_receiver) = crossbeam::channel::bounded(150);
         let (write_sender, write_receiver) = crossbeam::channel::bounded(150);
         let (read_result_sender, read_result_receiver) = crossbeam::channel::bounded(150);
-        let instance = Self { ws,  read_receiver,read_result_receiver,read_result_sender,read_sender,write_receiver,write_sender };
+        let instance = Self {
+            ws,
+            read_receiver,
+            read_result_receiver,
+            read_result_sender,
+            read_sender,
+            write_receiver,
+            write_sender,
+        };
         instance.spawn_thread();
         instance
     }
-    fn spawn_thread(&self
-    ){
+    fn spawn_thread(&self) {
         let thread_ws = self.ws.clone();
         let thread_read_r = self.read_receiver.clone();
         let thread_read_result_s = self.read_result_sender.clone();
         let thread_write_r = self.write_receiver.clone();
-        thread::spawn(
-            move||{
-                match thread_ws.try_write(){Ok(mut guard)=>
-                loop {
-                    if !thread_write_r.is_empty() {
-                        match thread_write_r.try_recv() {
-                            Ok(message)=>{
-                                debug!("guard.send: {:?}", guard.send(message));
-                            }
-                            Err(e)=> {error!("error: {}", e);}
+        thread::spawn(move || match thread_ws.try_write() {
+            Ok(mut guard) => loop {
+                if !thread_write_r.is_empty() {
+                    match thread_write_r.try_recv() {
+                        Ok(message) => {
+                            debug!("guard.send: {:?}", guard.send(message));
+                        }
+                        Err(e) => {
+                            error!("error: {}", e);
                         }
                     }
-                    if !thread_read_r.is_empty() {
-                        match thread_read_r.try_recv() {
-                            Ok(_)=>{match guard.read() {
-                                Ok(message) => {debug!("thread_read_result_s.send: {:?}", thread_read_result_s.send(message));}
-                                Err(e) => { error!("error: {}", e);}
-                            } }
-                            Err(e) => { error!("error: {}", e);}
-                        }
-                    }
-                    thread::sleep(time::Duration::from_secs_f32(0.1));
-            },Err(e) => { error!("error: {}", e);}
                 }
+                if !thread_read_r.is_empty() {
+                    match thread_read_r.try_recv() {
+                        Ok(_) => match guard.read() {
+                            Ok(message) => {
+                                debug!(
+                                    "thread_read_result_s.send: {:?}",
+                                    thread_read_result_s.send(message)
+                                );
+                            }
+                            Err(e) => {
+                                error!("error: {}", e);
+                            }
+                        },
+                        Err(e) => {
+                            error!("error: {}", e);
+                        }
+                    }
+                }
+                thread::sleep(time::Duration::from_secs_f32(0.1));
+            },
+            Err(e) => {
+                error!("error: {}", e);
             }
-        );
+        });
     }
 }

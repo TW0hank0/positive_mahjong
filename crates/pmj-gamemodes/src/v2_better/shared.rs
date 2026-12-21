@@ -15,8 +15,8 @@
 
 //! V2Better 資料
 
-use std::{self, fmt::Display, net};
 use pmj_shared::shared::WebsocketConnection;
+use std::{self, fmt::Display, net};
 
 pub const MAX_PLAYER_COUNT: u8 = 4;
 
