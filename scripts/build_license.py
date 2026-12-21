@@ -13,62 +13,13 @@
 # 您應該已經收到一份 GNU Affero 通用公共授權條款副本。
 # 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
-import json
-import os
-import shutil
-
 import util
+
+util.init()
 
 
 def main():
-    print("-" * 10, "cargo-about", "-" * 10)
-    autogen_path = util.fix_path("auto_generated")
-    if os.path.exists(autogen_path) is False:
-        os.mkdir(autogen_path)
-    # (output_file, template_path)
-    licenses_info = [
-        ("ThirdPartyLicense-Rust.html", util.fix_path("templates", "about_html.hbs")),
-        ("ThirdPartyLicense-Rust.json", util.fix_path("templates", "about_json.hbs")),
-        ("ThirdPartyLicense-Rust.md", util.fix_path("templates", "about_markdown.hbs")),
-    ]
-    for output_file, template_path in licenses_info:
-        _ = util.run_cmd(
-            [
-                "cargo",
-                "about",
-                "generate",
-                "--output-file",
-                os.path.join(autogen_path, output_file),
-                "--threshold",
-                "1.0",
-                template_path,
-            ],
-            cwd=util.fix_path(),
-        )
-    print("Indenting json file...", end="")
-    json_file_path = util.fix_path(
-        "auto_generated",
-        "ThirdPartyLicense-Rust.json",
-    )
-    with open(json_file_path, "r", encoding="utf-8") as f:
-        json_data = json.load(f)
-    with open(json_file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, sort_keys=True, indent=4)
-    print("Finish!")
-    print("Copying ThirdPartyLicense.md ...", end="")
-    _ = shutil.copyfile(
-        util.fix_path(
-            "auto_generated",
-            "ThirdPartyLicense-Rust.md",
-        ),
-        util.fix_path(
-            "docs",
-            "src",
-            "license",
-            "ThirdPartyLicense-Rust.md",
-        ),
-    )
-    print("Finish!")
+    util.build_license()
 
 
 if __name__ == "__main__":

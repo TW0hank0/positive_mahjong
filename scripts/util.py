@@ -43,8 +43,56 @@ cache_version: dict[Literal["file_workspace", "file_package", "cargo"], str | No
 
 
 def init() -> None:
-    if os.path.exists(fix_path("artifacts")) is False:
-        os.mkdir(fix_path("artifacts"))
+    for dir in ("artifacts", "auto_generated"):
+        if os.path.exists(fix_path(dir)) is False:
+            os.mkdir(fix_path(dir))
+
+
+def build_license():
+    print("Building licenses...")
+    licenses_info = [
+        ("ThirdPartyLicense-Rust.html", "about_html.hbs"),
+        ("ThirdPartyLicense-Rust.json", "about_json.hbs"),
+        ("ThirdPartyLicense-Rust.md", "about_markdown.hbs"),
+    ]
+    for output_file, template_name in licenses_info:
+        _ = run_cmd(
+            [
+                "cargo",
+                "about",
+                "generate",
+                "--output-file",
+                fix_path("auto_generated", output_file),
+                "--threshold",
+                "1.0",
+                fix_path("templates", template_name),
+            ],
+            cwd=fix_path(),
+        )
+    print("Indenting json file... ", end="")
+    json_file_path = fix_path(
+        "auto_generated",
+        "ThirdPartyLicense-Rust.json",
+    )
+    with open(json_file_path, "r", encoding="utf-8") as f:
+        json_data = json.load(f)
+    with open(json_file_path, "w", encoding="utf-8") as f:
+        json.dump(json_data, f, ensure_ascii=False, sort_keys=True, indent=4)
+    print("Indented.")
+    print("Copying ThirdPartyLicense.md... ", end="")
+    _ = shutil.copyfile(
+        fix_path(
+            "auto_generated",
+            "ThirdPartyLicense-Rust.md",
+        ),
+        fix_path(
+            "docs",
+            "src",
+            "license",
+            "ThirdPartyLicense-Rust.md",
+        ),
+    )
+    print("Copied.")
 
 
 def show_cmd(
