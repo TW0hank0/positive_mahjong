@@ -25,7 +25,7 @@
 "pypi:ruff" = "0.17.8"
 "pypi:ty" = "1.2.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
-"pypi:tombi" = "1.11.4"
+"pypi:tombi" = "1.12.1"
 
 [settings]
 minimum_release_age = "3d"
