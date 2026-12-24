@@ -27,7 +27,7 @@ dependencies = [
     "python-gitlab==9.0.1",
     "requests==2.34.2",
     "rich==15.0.0",
-    "typer==0.29.3",
+    "typer==0.29.5",
 ]
 
 [tool.uv]
