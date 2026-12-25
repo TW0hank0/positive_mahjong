@@ -62,11 +62,11 @@ runs:
         sh rustup-init.sh -y
         . "$HOME/.cargo/env"
 
-    - name: Rustup update
+    - name: Install toolchain
       shell: bash
       run: |
         rustup set auto-install enable
-        rustup update
+        rustup install
 
     - name: check rust Install
       shell: bash
