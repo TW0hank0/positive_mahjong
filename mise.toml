@@ -21,6 +21,7 @@
 "cargo:cargo-about" = { version = "0.9.3", features = "cli" }
 "cargo:eza" = "0.23.5"
 "cargo:cargo-vet" = "0.10.5"
+"cargo:mold" = "3.1.0"
 "npm:@biomejs/biome" = "2.6.11"
 "pypi:ruff" = "0.17.8"
 "pypi:ty" = "1.5.0"
