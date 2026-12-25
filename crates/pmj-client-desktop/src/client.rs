@@ -295,6 +295,7 @@ impl Client {
                                     ));
                                 }
                                 Err(e) => {
+                                    home_state.try_connecting_server=false;
                                     let msg = match e.kind {
                                         CCErrKinds::Url(url_err) => {
                                             format!("地址解析錯誤：{:?}", url_err)
@@ -841,11 +842,10 @@ impl Client {
             |send_ccoreupdate| {
                 let thread_ccoreupdate = send_ccoreupdate.clone();
                 iced::stream::channel(64, async move |mut output| {
-                    let (tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                     std::thread::spawn(move || {
-                        let mut tx = tx;
                         loop {
-                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.2));
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                             let _ = tx.try_send(Message::CCoreProcessTask);
                             let _ = tx.try_send(Message::ToastUpdate);
                         }

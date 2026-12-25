@@ -152,7 +152,7 @@ pub fn iced_window_settings() -> iced::window::Settings {
     let (img_width, img_height) = img.dimensions();
     iced::window::Settings {
         maximized: true,
-        min_size: Some(iced::Size::new(720.0, 480.0)),
+        min_size: Some(iced::Size::new(640.0, 360.0)),
         icon: iced::window::icon::from_rgba(img.into_raw(), img_width, img_height).ok(),
         position: iced::window::Position::Centered,
         ..Default::default()
@@ -165,6 +165,7 @@ pub fn iced_app_settings(member_name: &str) -> iced::Settings {
         font: FONT_NOTO_SANS_REG,
         vsync: true,
         fonts: vec![std::borrow::Cow::from(FONT_NOTO_SANS_REG_BYTES)],
+        backend: iced::backend::Backend::Hardware(if cfg!(windows) {iced::backend::Api::DirectX12} else {iced::backend::Api::Best}),
         ..Default::default()
     }
 }
@@ -216,7 +217,6 @@ impl ToastManager {
             let layout = reverse_toasts.into_iter().fold(
                 Column::new().padding(5).spacing(10),
                 |layout, (toast, instant)| {
-                    let mut tlayout = Column::new().padding(0).width(Length::Fixed(450.0));
                     let content = {
                         let mut layout = Column::new().padding(5);
                         if let Some(title) = toast.title {
@@ -225,37 +225,40 @@ impl ToastManager {
                         layout = layout.push(text(toast.msg).size(22));
                         layout
                     };
-                    tlayout = tlayout.push(content.boxed());
-                    tlayout = tlayout.push(
+                    let timeleft =
                         Row::new()
-                            .push(text(format!("{:?}", toast.level)).size(10).boxed())
+                            .padding(2)
+                            .spacing(5)
+                            .push(text(format!("{:?}", toast.level)).size(12).boxed())
                             .push(
                                 progress_bar(0.0..=10.0, instant.elapsed().as_secs_f32())
-                                    .girth(Length::Fixed(7.0))
+                                    .girth(Length::Fixed(3.0))
                                     .style(|theme: &iced::Theme| {
                                         let p = theme.palette();
                                         progress_bar::Style {
-                                            background: Background::Color(p.background.base.color),
+                                            background: Background::Color(p.background.weak.color),
                                             bar: Background::Color(p.primary.base.color),
                                             border: iced::Border {
-                                                color: p.primary.strong.color,
-                                                width: 0.7,
                                                 radius: border::Radius {
                                                     top_left: 0.1,
                                                     top_right: 0.1,
                                                     bottom_left: 0.5,
                                                     bottom_right: 0.5,
-                                                },
+                                                },..Default::default()
                                             },
                                         }
                                     })
                                     .boxed(),
                             )
-                            .boxed(),
-                    );
+                            .boxed();
+                    let tlayout = Column::with_children([
+                        content.boxed(),
+                        timeleft.boxed()
+                    ]).spacing(10).padding(5).width(Length::Fixed(475.0));
                     layout.push(container(tlayout).style(move |theme: &iced::Theme| {
                         let p = theme.palette();
                         container::Style {
+                            background:Some(Background::Color(p.background.base.color)),
                             border: iced::Border {
                                 color: match toast.level {
                                     ToastLevel::Error => p.danger.base.color,

@@ -16,8 +16,7 @@
 use std::{fmt::Display, fs, io, path::PathBuf, sync::mpsc, thread};
 
 use iced::{
-    self, Length, Task, Widget,
-    widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
+    self, Length, Task, Widget, futures::StreamExt, widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
 };
 use tracing::{debug, error, info, trace, warn};
 
@@ -33,11 +32,11 @@ fn main() {
     let _guard = shared::init_tracing_fmt(MEMBER_NAME);
     let iced_result =
         iced::application(PmjInstaller::new, PmjInstaller::update, PmjInstaller::view)
-            .window(iced_window_settings())
+            .window({let mut settings = iced_window_settings();settings.maximized=false;settings})
             .settings(iced_app_settings(MEMBER_NAME))
             .font(FONT_NOTO_SANS_REG)
             .title(PmjInstaller::title)
-            .theme(PmjInstaller::theme)
+            .theme(PmjInstaller::theme).subscription(PmjInstaller::subscription)
             .run();
     match iced_result {
         Ok(_) => {
@@ -173,7 +172,6 @@ impl PmjInstaller {
             }
             Message::ToastUpdate => {
                 self.toast.process();
-                return Task::done(Message::ToastUpdate);
             }
             Message::StartInstall => {
                 self.installing = true;
@@ -182,7 +180,6 @@ impl PmjInstaller {
                     "開始安裝 {} v{}",
                     PROJECT_NAME, PROJECT_VERSION
                 )));
-                return Task::done(Message::UpdateInstallState);
             }
             Message::ExitInstaller => {
                 return iced::exit();
@@ -377,5 +374,29 @@ impl PmjInstaller {
             }
             tx.send(InstState::InstallFinish).ok();
         });
+    }
+    pub fn subscription(&self) -> iced::Subscription<Message> {
+        iced::Subscription::run_with(
+            self.installing,
+            |installing| {
+                let thread_installing = installing.clone();
+                iced::stream::channel(64, async move |mut output| {
+                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                    std::thread::spawn(move || {
+                        loop {
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.1));
+                            let _ = tx.try_send(Message::ToastUpdate);
+                            let _ = tx.try_send(Message::UpdateInstallState);
+                        }
+                    });
+                    while let Some(evt) = rx.next().await {
+                        if matches!(evt, Message::UpdateInstallState) && !thread_installing {
+                        } else {
+                            let _ = output.try_send(evt);
+                        }
+                    }
+                })
+            },
+        )
     }
 }
