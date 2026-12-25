@@ -22,8 +22,7 @@ use std::{
 };
 
 use iced::{
-    self, Length, Task, Widget, alignment, border,
-    widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
+    self, Length, Task, Widget, alignment, border, futures::StreamExt, widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
 };
 use tracing::{info, warn};
 
@@ -43,6 +42,7 @@ pub fn main() -> iced::Result {
         .subscription(ServerGUI::subscription)
         .settings(pmj_desktop::shared::iced_app_settings(MEMBER_NAME))
         .window(pmj_desktop::shared::iced_window_settings())
+        .subscription(ServerGUI::subscription)
         .run()
 }
 
@@ -52,6 +52,7 @@ enum Messages {
     V2Better(V2BetterMsg),
     CopyToClipboard(String),
     NewToast(Toast),
+    ToastUpdate,
 }
 
 #[derive(Debug, Clone)]
@@ -115,6 +116,9 @@ impl ServerGUI {
 
     fn update(&mut self, msg: Messages) -> iced::Task<Messages> {
         match msg {
+            Messages::ToastUpdate=>{
+                self.toast.process();
+            }
             Messages::Home(home_msg) => match self.scene {
                 ServerScene::Home => match home_msg {
                     HomeMsg::StartServer => {
@@ -421,6 +425,24 @@ impl ServerGUI {
     }
 
     pub fn subscription(&self) -> iced::Subscription<Messages> {
-        iced::Subscription::none()
+        iced::Subscription::run_with(matches!(self.scene, ServerScene::V2BetterServer(_)),
+            |v2_scene| {
+                let thread_v2_scene=v2_scene.clone();
+                iced::stream::channel(64, async move |mut output| {
+                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                    std::thread::spawn(move || {
+                        loop {
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
+                            let _ = tx.try_send(Messages::ToastUpdate);
+                            let _ = tx.try_send(Messages::V2Better(V2BetterMsg::RefreshRoomMsg));
+                        }
+                    });
+                    while let Some(evt) = rx.next().await {
+                        if matches!(evt, Messages::V2Better(V2BetterMsg::RefreshRoomMsg)) && !thread_v2_scene {} else {
+                            let _ = output.try_send(evt);}
+                    }
+                })
+            },
+        )
     }
 }
