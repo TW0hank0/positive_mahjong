@@ -10,11 +10,11 @@
 
 ### v0.2.0 - [2026/8/16~]
 
-- [pmj-client-core：客戶端核心](./TODO.md#pmj-client-core)
 - [V2Better 玩法](<./TODO.md#V2Better 玩法>)
 
 ### v0.3.0
 
+- [pmj-client-core：客戶端核心](./TODO.md#pmj-client-core)
 - [客戶端遊戲中退出向玩家確認](./TODO.md#客戶端遊戲中退出向玩家確認)
 - [客戶端遊戲中退出向伺服器傳送訊息](./TODO.md#客戶端遊戲中退出向伺服器傳送訊息)
 - [伺服器GUI顯示遊戲狀態](./TODO.md#伺服器GUI顯示遊戲狀態)

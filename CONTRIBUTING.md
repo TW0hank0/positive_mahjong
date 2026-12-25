@@ -1,8 +1,10 @@
 # 貢獻說明
 
-說明如何對 positive_mahjong 進行貢獻。
+此說明文件將說明如何對 positive_mahjong 進行貢獻。
 
 專案主儲存庫在 [gitlab.com/TW0hank0/positive_mahjong](https://gitlab.com/TW0hank0/positive_mahjong)。
+
+如有問題需聯繫維護者請傳送電子郵件至 `public.email.hank@tutamail.com`。
 
 ### 工具安裝
 
@@ -14,7 +16,7 @@
 
 #### uv
 
-專案使用 Python 作為腳本語言，此工具用於下載依賴和執行 scripts。
+專案使用 Python 作為腳本語言，此工具用於下載依賴和執行腳本。
 
 <https://docs.astral.sh/uv/>。
 
