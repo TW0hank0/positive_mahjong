@@ -113,7 +113,7 @@ struct PreferredHandCards(Vec<pmj_gamemodes::v2_better::shared::PMJCard>);
 impl PreferredHandCards {
     pub fn move_behind(&mut self, index: usize) {
         let card = self.0.remove(index);
-        self.0.insert(index, card);
+        self.0.insert(index+1, card);
     }
     pub fn move_forward(&mut self, index: usize) {
         let card = self.0.remove(index);
