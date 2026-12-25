@@ -14,8 +14,7 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Background, Border, Length, Widget, alignment, border,
-    widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
+    self, Background, Border, Length, Widget, alignment, border, widget::{Column, Row, button, container, progress_bar, rule, scrollable, space, text},
 };
 use std::time;
 use tracing::info;
@@ -23,6 +22,8 @@ use tracing::info;
 use pmj_shared::shared::{FONT_NOTO_SANS_REG_BYTES, ICON_PNG_BYTES, PROJECT_NAME, PROJECT_VERSION};
 
 pub const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::new("Noto Sans TC");
+pub const FONT_MATERIAL_SYMBOLS_OUTLINED: iced::font::Font =
+    iced::font::Font::new("Material Symbols Outlined");
 
 #[derive(Debug)]
 pub enum ContainerStyles {
@@ -360,4 +361,33 @@ pub enum ToastLevel {
     Info,
     Warning,
     Error,
+}
+
+pub fn title_bar<'a, Message:'static>(crate_name: &str) -> impl iced::Widget<Message> {
+
+        Column::with_children([
+            Row::with_children([
+                text(pmj_shared::shared::PROJECT_NAME)
+                    .size(28)
+                    .align_y(alignment::Vertical::Bottom)
+                    .boxed(),
+                container(
+                    text(crate_name)
+                        .size(20)
+                        .align_y(alignment::Vertical::Bottom),
+                )
+                .style(ContainerStyles::PrimaryOutlined.style())
+                .boxed(),
+                text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
+                    .size(20)
+                    .align_y(alignment::Vertical::Bottom)
+                    .boxed(),
+            ])
+            .spacing(5)
+            .align_y(alignment::Vertical::Bottom)
+            .boxed(),
+            rule::horizontal(0.5).boxed(),
+        ])
+        .spacing(5)
+
 }

@@ -237,32 +237,7 @@ impl ServerGUI {
     fn view(&self) -> impl iced::Widget<Messages> {
         let content = match self.scene {
             ServerScene::Home => {
-                let title_bar = {
-                    Column::with_children([
-                        Row::with_children([
-                            text("positive_mahjong")
-                                .size(28)
-                                .align_y(alignment::Vertical::Bottom)
-                                .boxed(),
-                            container(
-                                text("pmj-server-desktop")
-                                    .size(20)
-                                    .align_y(alignment::Vertical::Bottom),
-                            )
-                            .style(ContainerStyles::PrimaryOutlined.style())
-                            .boxed(),
-                            text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
-                                .size(20)
-                                .align_y(alignment::Vertical::Bottom)
-                                .boxed(),
-                        ])
-                        .spacing(3)
-                        .align_y(alignment::Vertical::Bottom)
-                        .boxed(),
-                        rule::horizontal(0.5).boxed(),
-                    ])
-                    .spacing(5)
-                };
+                let title_bar = pmj_desktop::shared::title_bar(MEMBER_NAME);
                 let start_btn =
                     { button(text("Start Server")).on_press(Messages::Home(HomeMsg::StartServer)) };
                 Column::with_children([title_bar.boxed(), start_btn.boxed()])
@@ -291,31 +266,9 @@ impl ServerGUI {
                             v2_state.local_ipv6_address, v2_state.ip_port
                         )))
                         .boxed(),
-                    ]))
+                    ]).spacing(3).padding(5))
                     .style(ContainerStyles::PrimaryOutlined.style())
                     .padding(10)
-                };
-                let rmsg_bar = {
-                    Row::with_children([
-                        text_input("room msg by root", &v2_state.tinput_room_msg)
-                            .on_input(|content| {
-                                Messages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
-                            })
-                            .on_submit(Messages::V2Better(V2BetterMsg::SendRoomMsg))
-                            .width(Length::Fill)
-                            .boxed(),
-                        button(text("Send"))
-                            .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
-                            .width(Length::Shrink)
-                            .style(ButtonStyles::PrimaryRounded.style())
-                            .boxed(),
-                        button(text("Refresh"))
-                            .on_press(Messages::V2Better(V2BetterMsg::RefreshRoomMsg))
-                            .style(ButtonStyles::PrimaryRounded.style())
-                            .boxed(),
-                    ])
-                    .spacing(5)
-                    .width(Length::Fill)
                 };
                 let rmsg_view = v2_state.room_msgs.iter().enumerate().fold(
                     Column::new().spacing(10),
@@ -351,6 +304,28 @@ impl ServerGUI {
                         ]))
                     },
                 );
+                let rmsg_bar = {
+                    Row::with_children([
+                        text_input("room msg by root", &v2_state.tinput_room_msg)
+                            .on_input(|content| {
+                                Messages::V2Better(V2BetterMsg::TInputRoomMsgChange(content))
+                            })
+                            .on_submit(Messages::V2Better(V2BetterMsg::SendRoomMsg))
+                            .width(Length::Fill)
+                            .boxed(),
+                        button(text("Send"))
+                            .on_press(Messages::V2Better(V2BetterMsg::SendRoomMsg))
+                            .width(Length::Shrink)
+                            .style(ButtonStyles::PrimaryRounded.style())
+                            .boxed(),
+                        button(text("Refresh"))
+                            .on_press(Messages::V2Better(V2BetterMsg::RefreshRoomMsg))
+                            .style(ButtonStyles::PrimaryRounded.style())
+                            .boxed(),
+                    ])
+                    .spacing(5)
+                    .width(Length::Fill)
+                };
                 let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
                     button(text("開始遊戲"))
                         .on_press(Messages::V2Better(V2BetterMsg::StartGame))
@@ -401,8 +376,8 @@ impl ServerGUI {
                 );
                 Column::with_children([
                     ip_bar.boxed(),
-                    rmsg_bar.boxed(),
                     rmsg_view.boxed(),
+                    rmsg_bar.boxed(),
                     start_btn,
                     player_infos.boxed(),
                 ])
