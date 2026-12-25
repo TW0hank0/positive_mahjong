@@ -15,7 +15,7 @@
 
 //! pmj_client_core::client
 
-use std::{net, sync, thread, time};
+use std::{net, thread, time};
 
 use serde_json;
 use tracing::{debug, error, info, trace, warn};
@@ -23,12 +23,9 @@ use tungstenite;
 use url;
 
 use pmj_gamemodes;
-use pmj_shared;
+use pmj_shared::{self, shared::WebsocketConnection};
 
 use crate::error;
-
-/// WebsocketConnection
-type WsConn = tungstenite::WebSocket<net::TcpStream>;
 
 #[derive(Debug)]
 struct ClientTask {
@@ -58,7 +55,7 @@ pub enum GMState {
 
 #[derive(Debug)]
 pub struct ClientCore {
-    ws: sync::Arc<sync::Mutex<WsConn>>,
+    ws: WebsocketConnection,
     tasks: Vec<ClientTask>,
     gamemode_state: GMState,
 }
@@ -116,7 +113,7 @@ impl ClientCore {
             Ok((orig_ws, _resp)) => {
                 debug!("connect: websocket 連線成功。");
                 let mut ccore = Self {
-                    ws: sync::Arc::new(sync::Mutex::new(orig_ws)),
+                    ws: WebsocketConnection::new(orig_ws),
                     tasks: Vec::new(),
                     gamemode_state: GMState::HomePage,
                 };
@@ -141,31 +138,19 @@ impl ClientCore {
                 client: String::from("pmj_client"),
             })
             .unwrap();
-            match thread_ws.lock() {
-                Ok(mut guard) => {
-                    trace!("ws -> get guard");
-                    match guard.send(tungstenite::Message::Text(req_text.into())) {
+            match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
                         Ok(_) => {
-                            drop(guard);
                             debug!("已傳送初連結訊息，等待伺服器回應...");
                             Result::Ok(CTaskResult::default())
                         }
                         Err(e) => {
-                            drop(guard);
                             warn!("error: {}", e);
                             Result::Err(error::CCError {
                                 kind: error::CCErrKinds::FirstMsgSendError,
                             })
                         }
                     }
-                }
-                Err(e) => {
-                    warn!("First msg: get guard error: {}", e);
-                    Result::Err(error::CCError {
-                        kind: error::CCErrKinds::Other,
-                    })
-                }
-            }
+
         });
         self.tasks.push(ClientTask {
             kind: CTaskKinds::SendFirstMsgReq,
@@ -177,12 +162,11 @@ impl ClientCore {
         let thread_ws = self.ws.clone();
         let handle = thread::spawn(move || {
             loop {
-                match thread_ws.try_lock() {
-                    Ok(mut guard) => {
-                        match guard.read() {
+                match thread_ws.read_sender.send(()) {
+                    Ok(_) => {
+                        match thread_ws.read_result_receiver.recv() {
                             Ok(msg) => {
                                 debug!("read_first_msg_resp: msg={:?}", msg);
-                                drop(guard);
                                 match msg {
                                     tungstenite::Message::Text(text) => {
                                         match serde_json::from_str::<
@@ -222,7 +206,6 @@ impl ClientCore {
                                 }
                             }
                             Err(e) => {
-                                drop(guard);
                                 error!("read_first_msg_resp: {}", e);
                                 return Result::Err(error::CCError {
                                     kind: error::CCErrKinds::Other,
@@ -249,15 +232,11 @@ impl ClientCore {
         let thread_ws = self.ws.clone();
         let handle = thread::spawn(move || {
             loop {
-                match thread_ws.lock() {
-                    Ok(mut guard) => {
-                        match guard.send(tungstenite::Message::Ping(tungstenite::Bytes::new())) {
+                match thread_ws.write_sender.send(tungstenite::Message::Ping(tungstenite::Bytes::new())) {
                             Ok(_) => {
-                                drop(guard);
                                 thread::sleep(time::Duration::from_secs(3));
                             }
                             Err(e) => {
-                                drop(guard);
                                 error!("ping: {}", e);
                                 thread::sleep(time::Duration::from_secs(1));
                                 return Result::Err(error::CCError {
@@ -265,15 +244,7 @@ impl ClientCore {
                                 });
                             }
                         }
-                    }
-                    Err(e) => {
-                        error!("ping: {}", e);
-                        thread::sleep(time::Duration::from_secs(1));
-                        return Result::Err(error::CCError {
-                            kind: error::CCErrKinds::Other,
-                        });
-                    }
-                }
+
             }
         });
         self.tasks.push(ClientTask {
@@ -294,26 +265,16 @@ impl ClientCore {
                     pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(thread_action),
                 ))
                 .unwrap();
-            match thread_ws.lock() {
-                Ok(mut guard) => match guard.send(tungstenite::Message::Text(req_text.into())) {
+            match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
                     Ok(_) => {
-                        drop(guard);
                         Result::Ok(CTaskResult::default())
                     }
                     Err(e) => {
-                        drop(guard);
                         warn!("error: {}", e);
                         Result::Err(error::CCError {
                             kind: error::CCErrKinds::Other,
                         })
                     }
-                },
-                Err(e) => {
-                    warn!("player_game_action: {}", e);
-                    Result::Err(error::CCError {
-                        kind: error::CCErrKinds::Other,
-                    })
-                }
             }
         });
         self.tasks.push(ClientTask {
@@ -511,10 +472,9 @@ impl ClientCore {
         let thread_ws = self.ws.clone();
         let handle = thread::spawn(move || {
             loop {
-                match thread_ws.lock() {
-                    Ok(mut guard) => match guard.read() {
+                match thread_ws.read_sender.send(()) {
+                    Ok(_) => match thread_ws.read_result_receiver.recv() {
                         Ok(msg) => {
-                            drop(guard);
                             match msg {
                                 tungstenite::Message::Text(text) => {
                                     match serde_json::from_str::<
@@ -546,7 +506,6 @@ impl ClientCore {
                             }
                         }
                         Err(e) => {
-                            drop(guard);
                             error!("read_ws_msg: {}", e);
                             return Result::Err(error::CCError {
                                 kind: error::CCErrKinds::Other,

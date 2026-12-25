@@ -246,15 +246,15 @@ skip-tree = [
 [sources]
 # Lint level for what to happen when a crate from a crate registry that is not
 # in the allow list is encountered
-unknown-registry = "warn"
+unknown-registry = "deny"
 # Lint level for what to happen when a crate from a git repository that is not
 # in the allow list is encountered
-unknown-git = "warn"
+unknown-git = "deny"
 # List of URLs for allowed crate registries. Defaults to the crates.io index
 # if not specified. If it is specified but empty, no registries are allowed.
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # List of URLs for allowed Git repositories
-allow-git = ["https://gitlab.com/TW0hank0/positive_tool_rs.git", "https://github.com/iced-rs/iced.git"]
+allow-git = ["https://gitlab.com/TW0hank0/positive_tool_rs.git", "https://github.com/iced-rs/iced.git", "https://github.com/iced-rs/winit.git", "https://github.com/iced-rs/cryoglyph.git", "https://github.com/hecrj/cosmic-text.git"]
 
 [sources.allow-org]
 # github.com organizations to allow git sources for

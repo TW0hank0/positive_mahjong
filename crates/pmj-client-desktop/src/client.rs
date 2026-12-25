@@ -25,17 +25,15 @@ use tracing::{error, info, warn};
 
 use pmj_desktop::{
     circular, easing,
-    shared::{ButtonStyles, ContainerStyles, Toast, ToastManager},
+    shared::{ButtonStyles, ContainerStyles, Toast, ToastManager, FONT_MATERIAL_SYMBOLS_OUTLINED},
 };
 
 use pmj_client_core::{ccore, error::CCErrKinds};
 use pmj_shared::shared::{
-    self, FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION,
+     FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION,
 };
 
 pub const MEMBER_NAME: &str = "pmj-client-desktop";
-pub const MATERIAL_SYMBOLS_OUTLINED: iced::font::Font =
-    iced::font::Font::new("Material Symbols Outlined");
 
 #[derive(Debug)]
 pub struct Client {
@@ -115,7 +113,7 @@ struct PreferredHandCards(Vec<pmj_gamemodes::v2_better::shared::PMJCard>);
 impl PreferredHandCards {
     pub fn move_behind(&mut self, index: usize) {
         let card = self.0.remove(index);
-        self.0.insert(index, card);
+        self.0.insert(index+1, card);
     }
     pub fn move_forward(&mut self, index: usize) {
         let card = self.0.remove(index);
@@ -223,6 +221,7 @@ impl Client {
                                 return Task::done(Message::Connecting(ConnectingMsg::ReadResp));
                             }
                             pmj_client_core::ccore::GMState::V2Better(gms_v2) => {
+                                self.toast.add(Toast::from("Connected to server."));
                                 self.scene = ClientScenes::Play(PlayState {
                                     is_start: false,
                                     hand_cards: PreferredHandCards(Vec::with_capacity(20)),
@@ -295,6 +294,7 @@ impl Client {
                                     ));
                                 }
                                 Err(e) => {
+                                    home_state.try_connecting_server=false;
                                     let msg = match e.kind {
                                         CCErrKinds::Url(url_err) => {
                                             format!("地址解析錯誤：{:?}", url_err)
@@ -372,20 +372,7 @@ impl Client {
         let content = match self.scene {
             ClientScenes::Home(ref home_state) => {
                 // 標題欄
-                let title_bar = {
-                    Row::with_children([
-                        text(shared::PROJECT_NAME.to_string())
-                            .height(Length::Shrink)
-                            .size(Pixels::from(26))
-                            .boxed(),
-                        space().width(20).boxed(),
-                        text(format!("v{}", shared::PROJECT_VERSION))
-                            .height(Length::Shrink)
-                            .size(Pixels::from(22))
-                            .boxed(),
-                    ])
-                    .align_y(iced::alignment::Vertical::Center)
-                };
+                let title_bar = pmj_desktop::shared::title_bar(MEMBER_NAME);
                 // 伺服器地址輸入處理
                 let ip_input = {
                     Row::with_children([
@@ -415,7 +402,7 @@ impl Client {
                     let vsoft_btn = |key: String| {
                         button(
                             if key == "backspace" || key == "\u{e14a}" {
-                                text("\u{e14a}").font(MATERIAL_SYMBOLS_OUTLINED)
+                                text("\u{e14a}").font(FONT_MATERIAL_SYMBOLS_OUTLINED)
                             } else {
                                 text(key.clone())
                             }
@@ -489,27 +476,27 @@ impl Client {
                             })
                         ))
                         .boxed(),
+                        if play_state.is_start {
+                            text(format!(
+                                "目前回合：{}",
+                                match play_state.current_turn {
+                                    Some(turn) => {
+                                        turn.to_string()
+                                    }
+                                    None => {
+                                        warn!("view: play_state.current_turn => None");
+                                        String::from("None")
+                                    }
+                                }
+                            ))
+                            .boxed()
+                        } else {
+                            space().boxed()
+                        },
                     ])
-                    .push(if play_state.is_start {
-                        text(format!(
-                            "目前回合：{}",
-                            match play_state.current_turn {
-                                Some(turn) => {
-                                    turn.to_string()
-                                }
-                                None => {
-                                    warn!("view: play_state.current_turn => None");
-                                    String::from("None")
-                                }
-                            }
-                        ))
-                        .boxed()
-                    } else {
-                        space().boxed()
-                    })
                     .spacing(15)
                     .width(Length::Fill)
-                    .padding(8)
+                    .padding(7)
                 };
                 let ctr_bar = {
                     let gmsg_bar = scrollable(if play_state.is_start {
@@ -595,7 +582,7 @@ impl Client {
                                                 }).boxed(),
                                             text(said_player).size(16).boxed(),
                                             text("\u{e5c8}")
-                                                .font(MATERIAL_SYMBOLS_OUTLINED)
+                                                .font(FONT_MATERIAL_SYMBOLS_OUTLINED)
                                                 .size(14)
                                                 .align_y(alignment::Vertical::Center).boxed(),
                                             text(said_text).size(16).boxed(),
@@ -841,11 +828,10 @@ impl Client {
             |send_ccoreupdate| {
                 let thread_ccoreupdate = send_ccoreupdate.clone();
                 iced::stream::channel(64, async move |mut output| {
-                    let (tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                     std::thread::spawn(move || {
-                        let mut tx = tx;
                         loop {
-                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.2));
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                             let _ = tx.try_send(Message::CCoreProcessTask);
                             let _ = tx.try_send(Message::ToastUpdate);
                         }

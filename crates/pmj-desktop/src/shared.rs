@@ -14,8 +14,7 @@
 // 如果沒有，請參見 <https://www.gnu.org/licenses/>。
 
 use iced::{
-    self, Background, Border, Length, Widget, alignment, border,
-    widget::{Column, Row, button, container, progress_bar, scrollable, space, text},
+    self, Background, Border, Length, Widget, alignment, border, widget::{Column, Row, button, container, progress_bar, rule, scrollable, space, text},
 };
 use std::time;
 use tracing::info;
@@ -23,6 +22,8 @@ use tracing::info;
 use pmj_shared::shared::{FONT_NOTO_SANS_REG_BYTES, ICON_PNG_BYTES, PROJECT_NAME, PROJECT_VERSION};
 
 pub const FONT_NOTO_SANS_REG: iced::font::Font = iced::font::Font::new("Noto Sans TC");
+pub const FONT_MATERIAL_SYMBOLS_OUTLINED: iced::font::Font =
+    iced::font::Font::new("Material Symbols Outlined");
 
 #[derive(Debug)]
 pub enum ContainerStyles {
@@ -83,8 +84,8 @@ impl ButtonStyles {
             Self::PrimaryRounded => |theme: &iced::Theme, status: button::Status| {
                 let p = theme.palette();
                 button::Style {
-                    background: Some(iced::Background::Color(p.primary.base.color)),
-                    text_color: p.primary.base.text,
+                    background: Some(iced::Background::Color(match status {button::Status::Active|button::Status::Hovered|button::Status::Pressed=> {p.primary.base.color} button::Status::Disabled => {p.primary.weak.color}})),
+                    text_color: match status {button::Status::Active|button::Status::Hovered|button::Status::Pressed=> {p.primary.base.text} button::Status::Disabled => {p.primary.weak.text}},
                     border: Border {
                         width: 2.0,
                         radius: match status {
@@ -152,7 +153,7 @@ pub fn iced_window_settings() -> iced::window::Settings {
     let (img_width, img_height) = img.dimensions();
     iced::window::Settings {
         maximized: true,
-        min_size: Some(iced::Size::new(720.0, 480.0)),
+        min_size: Some(iced::Size::new(480.0, 270.0)),
         icon: iced::window::icon::from_rgba(img.into_raw(), img_width, img_height).ok(),
         position: iced::window::Position::Centered,
         ..Default::default()
@@ -165,6 +166,7 @@ pub fn iced_app_settings(member_name: &str) -> iced::Settings {
         font: FONT_NOTO_SANS_REG,
         vsync: true,
         fonts: vec![std::borrow::Cow::from(FONT_NOTO_SANS_REG_BYTES)],
+        backend: iced::backend::Backend::Hardware(if cfg!(windows) {iced::backend::Api::DirectX12} else {iced::backend::Api::Best}),
         ..Default::default()
     }
 }
@@ -216,7 +218,6 @@ impl ToastManager {
             let layout = reverse_toasts.into_iter().fold(
                 Column::new().padding(5).spacing(10),
                 |layout, (toast, instant)| {
-                    let mut tlayout = Column::new().padding(0).width(Length::Fixed(450.0));
                     let content = {
                         let mut layout = Column::new().padding(5);
                         if let Some(title) = toast.title {
@@ -225,37 +226,40 @@ impl ToastManager {
                         layout = layout.push(text(toast.msg).size(22));
                         layout
                     };
-                    tlayout = tlayout.push(content.boxed());
-                    tlayout = tlayout.push(
+                    let timeleft =
                         Row::new()
-                            .push(text(format!("{:?}", toast.level)).size(10).boxed())
+                            .padding(3)
+                            .spacing(5)
+                            .push(text(format!("{:?}", toast.level)).align_y(alignment::Vertical::Center).size(12).boxed())
                             .push(
                                 progress_bar(0.0..=10.0, instant.elapsed().as_secs_f32())
-                                    .girth(Length::Fixed(7.0))
+                                    .girth(Length::Fixed(3.0))
                                     .style(|theme: &iced::Theme| {
                                         let p = theme.palette();
                                         progress_bar::Style {
-                                            background: Background::Color(p.background.base.color),
+                                            background: Background::Color(p.background.weak.color),
                                             bar: Background::Color(p.primary.base.color),
                                             border: iced::Border {
-                                                color: p.primary.strong.color,
-                                                width: 0.7,
                                                 radius: border::Radius {
                                                     top_left: 0.1,
                                                     top_right: 0.1,
                                                     bottom_left: 0.5,
                                                     bottom_right: 0.5,
-                                                },
+                                                },..Default::default()
                                             },
                                         }
                                     })
                                     .boxed(),
                             )
-                            .boxed(),
-                    );
+                            .boxed();
+                    let tlayout = Column::with_children([
+                        content.boxed(),
+                        timeleft.boxed()
+                    ]).spacing(10).padding(5).width(Length::Fixed(475.0));
                     layout.push(container(tlayout).style(move |theme: &iced::Theme| {
                         let p = theme.palette();
                         container::Style {
+                            background:Some(Background::Color(p.background.base.color)),
                             border: iced::Border {
                                 color: match toast.level {
                                     ToastLevel::Error => p.danger.base.color,
@@ -357,4 +361,33 @@ pub enum ToastLevel {
     Info,
     Warning,
     Error,
+}
+
+pub fn title_bar<'a, Message:'static>(crate_name: &str) -> impl iced::Widget<Message> {
+
+        Column::with_children([
+            Row::with_children([
+                text(pmj_shared::shared::PROJECT_NAME)
+                    .size(28)
+                    .align_y(alignment::Vertical::Bottom)
+                    .boxed(),
+                container(
+                    text(crate_name)
+                        .size(20)
+                        .align_y(alignment::Vertical::Bottom),
+                ).padding(3)
+                .style(ContainerStyles::PrimaryOutlined.style())
+                .boxed(),
+                text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))
+                    .size(20)
+                    .align_y(alignment::Vertical::Bottom)
+                    .boxed(),
+            ])
+            .spacing(5)
+            .align_y(alignment::Vertical::Bottom)
+            .boxed(),
+            rule::horizontal(0.5).boxed(),
+        ])
+        .spacing(5)
+
 }

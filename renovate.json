@@ -8,7 +8,7 @@
   "prHeader": "### 貢獻類型 \n\n- [ ] 錯誤修復 \n- [ ] 功能 \n- [ ] 整理 \n- [x] 其他",
   "prFooter": "### 確認清單 \n\n- [x] 我確認此貢獻為我的原創作品，或我已取得合法權利提交。 \n- [x] 我同意依自由軟體基金會發佈的 GNU Affero 通用公共授權條款第 3 版（僅此版本）條款釋出此貢獻。 \n- [x] 我已閱讀並遵守貢獻條款。",
   "automerge": false,
-  "labels": ["dep-update"],
+  "labels": ["Kind/Dep-update"],
   "packageRules": [
     {
       "rangeStrategy": "pin",
@@ -21,6 +21,17 @@
         "commands": ["mise lock"],
         "fileFilters": ["mise.lock", ".mise/**"],
         "installTools": { "mise": {}, "uv": {} }
+      }
+    },
+    {
+      "matchManagers": ["pep621"],
+      "postUpgradeTasks": {
+        "commands": [
+          "cd scripts && uv export --format pylock.toml -o pylock.toml && cd ..",
+          "cd scripts && uv lock && cd .."
+        ],
+        "fileFilters": ["scripts/uv.lock", "scripts/pylock.toml"],
+        "installTools": { "uv": {} }
       }
     }
   ],
