@@ -21,9 +21,9 @@ backend = "cargo:cargo-msrv"
 specifiers = ["0.19.6"]
 
 [[tools."cargo:cargo-vet"]]
-version = "0.10.3"
+version = "0.10.5"
 backend = "cargo:cargo-vet"
-specifiers = ["0.10.3"]
+specifiers = ["0.10.5"]
 
 [[tools."cargo:eza"]]
 version = "0.23.5"
