@@ -16,12 +16,12 @@
 use std::{fmt::Display, fs, io, path::PathBuf, sync::mpsc, thread};
 
 use iced::{
-    self, Length, Task, Widget, futures::StreamExt, widget::{Column, Row, Stack, button, checkbox, rule, scrollable, space, text},
+    self, Length, Task, Widget, alignment, futures::StreamExt, widget::{Column, Row, Stack, button, checkbox, container, rule, scrollable, space, text},
 };
 use tracing::{debug, error, info, trace, warn};
 
 use pmj_desktop::shared::{
-    FONT_NOTO_SANS_REG, Toast, ToastManager, iced_app_settings, iced_window_settings,
+    ContainerStyles, FONT_NOTO_SANS_REG, Toast, ToastManager, iced_app_settings, iced_window_settings,
 };
 use pmj_shared::shared::{self, PROJECT_NAME, PROJECT_VERSION};
 
@@ -220,7 +220,7 @@ impl PmjInstaller {
         Task::none()
     }
     pub fn view(&self) -> impl iced::Widget<Message> {
-        let mut btn_continueable = true;
+        let mut btn_continueable = if matches!(self.scene, Scenes::License) { self.inst_settings.agree_license}else{true};
         let mut btn_backable = true;
         let (page_title, content) = match self.scene {
             Scenes::Welcome => {
@@ -228,7 +228,7 @@ impl PmjInstaller {
                 (
                     format!("{} v{} 安裝程式", PROJECT_NAME, PROJECT_VERSION),
                     text(format!(
-                        "這是 {} v{} 的安裝程式，此安裝程式之目的為幫您完成安裝流程。",
+                        "這是 {} v{} 的安裝程式，此安裝程式之目的為協助您完成安裝流程。",
                         PROJECT_NAME, PROJECT_VERSION
                     ))
                     .size(20)
@@ -238,8 +238,8 @@ impl PmjInstaller {
             Scenes::License => (
                 String::from("協議"),
                 Column::with_children([
-                    text("請閱讀協議：").boxed(),
-                    scrollable(text(shared::LICENSE_TEXT).size(14)).boxed(),
+                    text("請閱讀並同意協議：").boxed(),
+                    scrollable(container(text(shared::LICENSE_TEXT).width(Length::Fill)).style(ContainerStyles::BackgroundOutlined.style()).width(Length::Fill)).width(Length::Fill).height(Length::FillPortion(2)).boxed(),
                     checkbox(self.inst_settings.agree_license)
                         .label("我已閱讀並同意上述協議")
                         .on_toggle(Message::LicenseToggle)
@@ -300,10 +300,9 @@ impl PmjInstaller {
             ])
             .boxed(),
             space().height(10).boxed(),
-            content,
+            content.boxed(),
             /* 按鈕 */
-            space().height(Length::Fill).boxed(),
-            rule::horizontal(1).boxed(),
+            Row::with_children([Column::with_children([rule::horizontal(1).boxed(),
             space().height(3).boxed(),
             Row::with_children([
                 button(text("退出").size(22))
@@ -329,7 +328,7 @@ impl PmjInstaller {
                     .boxed(),
             ])
             .spacing(20)
-            .boxed(),
+            .boxed(),])]).align_y(alignment::Vertical::Bottom).height(Length::Fill).boxed(),
         ])
         .spacing(3)
         .height(Length::Fill)

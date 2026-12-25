@@ -153,7 +153,7 @@ pub fn iced_window_settings() -> iced::window::Settings {
     let (img_width, img_height) = img.dimensions();
     iced::window::Settings {
         maximized: true,
-        min_size: Some(iced::Size::new(640.0, 360.0)),
+        min_size: Some(iced::Size::new(480.0, 270.0)),
         icon: iced::window::icon::from_rgba(img.into_raw(), img_width, img_height).ok(),
         position: iced::window::Position::Centered,
         ..Default::default()
@@ -228,9 +228,9 @@ impl ToastManager {
                     };
                     let timeleft =
                         Row::new()
-                            .padding(2)
+                            .padding(3)
                             .spacing(5)
-                            .push(text(format!("{:?}", toast.level)).size(12).boxed())
+                            .push(text(format!("{:?}", toast.level)).align_y(alignment::Vertical::Center).size(12).boxed())
                             .push(
                                 progress_bar(0.0..=10.0, instant.elapsed().as_secs_f32())
                                     .girth(Length::Fixed(3.0))
