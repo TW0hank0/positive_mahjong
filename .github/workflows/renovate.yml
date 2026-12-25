@@ -16,7 +16,7 @@ name: Renovate GitLab Projects
 on:
   # 定時觸發
   schedule:
-    - cron: 0 * * * *
+    - cron: 0 */2 * * *
   # 支援在 GitHub 上手動點擊觸發
   workflow_dispatch:
 # push:

@@ -27,6 +27,7 @@
 "pypi:ty" = "1.5.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
 "pypi:tombi" = "1.12.1"
+"go:github.com/google/addlicense" = "1.2.0"
 
 [settings]
 minimum_release_age = "3d"

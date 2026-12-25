@@ -33,7 +33,7 @@ runs:
       if: runner.os == 'Linux'
       run: |
         sudo apt-get update
-        sudo apt-get upgrade -y
+        # sudo apt-get upgrade -y
         sudo apt-get install -y libfontconfig1-dev pkg-config gcc musl-tools clang
 
     - name: Install mold
@@ -75,25 +75,18 @@ runs:
         rustc --version
         cargo --version
 
-    - name: Install rustc-cg-clif on Linux
-      run: rustup component add rustc-codegen-cranelift
-      shell: bash
-      if: runner.os == 'Linux'
+    # This rust comp only able on nightly
+    # - name: Install rustc-cg-clif on Linux
+    #   run: rustup component add rustc-codegen-cranelift
+    #   shell: bash
+    #   if: runner.os == 'Linux'
 
     - name: Install go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: stable
         cache: false
-    - name: use go to install addlicense tool
-      shell: bash
-      run: |
-        go install github.com/google/addlicense@latest
-        echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
-    # - name: install cargo-about
-    #   run: cargo install cargo-about --locked --features=cli
-    #   shell: bash
     - name: use mise action
       uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
 
