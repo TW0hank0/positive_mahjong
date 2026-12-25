@@ -84,8 +84,8 @@ impl ButtonStyles {
             Self::PrimaryRounded => |theme: &iced::Theme, status: button::Status| {
                 let p = theme.palette();
                 button::Style {
-                    background: Some(iced::Background::Color(p.primary.base.color)),
-                    text_color: p.primary.base.text,
+                    background: Some(iced::Background::Color(match status {button::Status::Active|button::Status::Hovered|button::Status::Pressed=> {p.primary.base.color} button::Status::Disabled => {p.primary.weak.color}})),
+                    text_color: match status {button::Status::Active|button::Status::Hovered|button::Status::Pressed=> {p.primary.base.text} button::Status::Disabled => {p.primary.weak.text}},
                     border: Border {
                         width: 2.0,
                         radius: match status {
@@ -375,7 +375,7 @@ pub fn title_bar<'a, Message:'static>(crate_name: &str) -> impl iced::Widget<Mes
                     text(crate_name)
                         .size(20)
                         .align_y(alignment::Vertical::Bottom),
-                )
+                ).padding(3)
                 .style(ContainerStyles::PrimaryOutlined.style())
                 .boxed(),
                 text(format!("v{}", pmj_shared::shared::PROJECT_VERSION))

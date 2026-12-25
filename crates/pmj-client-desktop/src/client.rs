@@ -221,6 +221,7 @@ impl Client {
                                 return Task::done(Message::Connecting(ConnectingMsg::ReadResp));
                             }
                             pmj_client_core::ccore::GMState::V2Better(gms_v2) => {
+                                self.toast.add(Toast::from("Connected to server."));
                                 self.scene = ClientScenes::Play(PlayState {
                                     is_start: false,
                                     hand_cards: PreferredHandCards(Vec::with_capacity(20)),
@@ -475,27 +476,27 @@ impl Client {
                             })
                         ))
                         .boxed(),
+                        if play_state.is_start {
+                            text(format!(
+                                "目前回合：{}",
+                                match play_state.current_turn {
+                                    Some(turn) => {
+                                        turn.to_string()
+                                    }
+                                    None => {
+                                        warn!("view: play_state.current_turn => None");
+                                        String::from("None")
+                                    }
+                                }
+                            ))
+                            .boxed()
+                        } else {
+                            space().boxed()
+                        },
                     ])
-                    .push(if play_state.is_start {
-                        text(format!(
-                            "目前回合：{}",
-                            match play_state.current_turn {
-                                Some(turn) => {
-                                    turn.to_string()
-                                }
-                                None => {
-                                    warn!("view: play_state.current_turn => None");
-                                    String::from("None")
-                                }
-                            }
-                        ))
-                        .boxed()
-                    } else {
-                        space().boxed()
-                    })
                     .spacing(15)
                     .width(Length::Fill)
-                    .padding(8)
+                    .padding(7)
                 };
                 let ctr_bar = {
                     let gmsg_bar = scrollable(if play_state.is_start {

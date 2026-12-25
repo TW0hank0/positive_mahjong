@@ -22,7 +22,7 @@ use std::{
 };
 
 use iced::{
-    self, Length, Task, Widget, alignment, border, futures::StreamExt, widget::{Column, Row, Stack, button, container, rule, space, text, text_input},
+    self, Length, Task, Widget, alignment, futures::StreamExt, widget::{Column, Row, Stack, button, container, rule, scrollable, space, text, text_input},
 };
 use tracing::{info, warn};
 
@@ -270,7 +270,7 @@ impl ServerGUI {
                     .style(ContainerStyles::PrimaryOutlined.style())
                     .padding(10)
                 };
-                let rmsg_view = v2_state.room_msgs.iter().enumerate().fold(
+                let rmsg_view =container(scrollable( v2_state.room_msgs.iter().enumerate().fold(
                     Column::new().spacing(10),
                     |layout, (rmsg_num, rmsg)| {
                         let (said_player, said_text) = match rmsg {
@@ -303,7 +303,7 @@ impl ServerGUI {
                             text(said_text).size(16).boxed(),
                         ]))
                     },
-                );
+                )).height(Length::FillPortion(3))).style(ContainerStyles::BackgroundOutlined.style());
                 let rmsg_bar = {
                     Row::with_children([
                         text_input("room msg by root", &v2_state.tinput_room_msg)
@@ -328,15 +328,15 @@ impl ServerGUI {
                 };
                 let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
                     button(text("開始遊戲"))
-                        .on_press(Messages::V2Better(V2BetterMsg::StartGame))
+                        .on_press(Messages::V2Better(V2BetterMsg::StartGame)).style(ButtonStyles::PrimaryRounded.style())
                         .boxed()
                 } else {
                     space().boxed()
                 };
-                let player_infos = v2_state.players.iter().fold(
-                    Column::new().push(
+                let player_infos = container(scrollable(v2_state.players.iter().fold(
+                    Column::new().spacing(3).push(
                         button(text("Refresh"))
-                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer))
+                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer)).style(ButtonStyles::PrimaryRounded.style())
                             .boxed(),
                     ),
                     |layout, player| {
@@ -354,26 +354,11 @@ impl ServerGUI {
                                     .push(text(player.player_ip_addr.to_string()).selectable(true)),
                             )
                             .padding(3)
-                            .style(|t: &iced::Theme| {
-                                let p = t.palette();
-                                container::Style {
-                                    border: border::Border {
-                                        color: p.secondary.weak.color,
-                                        width: 0.7,
-                                        radius: border::Radius {
-                                            top_left: 0.2,
-                                            top_right: 0.5,
-                                            bottom_left: 0.2,
-                                            bottom_right: 0.5,
-                                        },
-                                    },
-                                    ..Default::default()
-                                }
-                            })
+                            .style(ContainerStyles::BackgroundOutlined.style())
                             .boxed(),
                         )
                     },
-                );
+                ))).padding(5).style(ContainerStyles::PrimaryOutlined.style());
                 Column::with_children([
                     ip_bar.boxed(),
                     rmsg_view.boxed(),
