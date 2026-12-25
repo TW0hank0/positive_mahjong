@@ -36,10 +36,10 @@ backend = "cargo:mdbook"
 specifiers = ["0.5.4"]
 
 [[tools."npm:@biomejs/biome"]]
-version = "2.6.10"
-aube = { path = ".mise/locks/npm-biomejs-biome/2.6.10", digest = "sha256:e1a7dbd209cf595188b14473ced9899fc62fabeb4d9eccedd99a0afb87777a1c" }
+version = "2.6.11"
+aube = { path = ".mise/locks/npm-biomejs-biome/2.6.11", digest = "sha256:7fc7948faadcd60a30fbe3bd2616a5d4c12219f0456e53ddfd1657427ea8482c" }
 backend = "npm:@biomejs/biome"
-specifiers = ["2.6.10"]
+specifiers = ["2.6.11"]
 
 [[tools."pypi:reuse"]]
 version = "6.3.0"
