@@ -341,7 +341,7 @@ impl Client {
                         if play_state.selected_cards.len() == 1 {
                             play_state.ccore.player_game_action(
                                 ccore::CCorePlayerGameActions::ThrowCard(
-                                    play_state.selected_cards.get(0).unwrap().clone(),
+                                    play_state.selected_cards.first().unwrap().clone(),
                                 ),
                             );
                         } else {
@@ -709,7 +709,7 @@ impl Client {
                                     )
                                     .style(ButtonStyles::PrimaryOutlined.style())
                                     .on_press(Message::Play(PlayMsg::ToggleSelectCard(
-                                        card_index.clone(),
+                                        card_index,
                                     )))
                                     .boxed(),
                                 )
@@ -825,7 +825,7 @@ impl Client {
     }
     pub fn subscription(&self) -> iced::Subscription<Message> {
         iced::Subscription::run_with(matches!(self.scene, ClientScenes::Play(_)), |playing| {
-            let thread_playing = playing.clone();
+            let thread_playing = *playing;
             iced::stream::channel(64, async move |mut output| {
                 let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                 std::thread::spawn(move || {

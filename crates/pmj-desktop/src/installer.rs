@@ -400,7 +400,7 @@ impl PmjInstaller {
     }
     pub fn subscription(&self) -> iced::Subscription<Message> {
         iced::Subscription::run_with(self.installing, |installing| {
-            let thread_installing = installing.clone();
+            let thread_installing = *installing;
             iced::stream::channel(64, async move |mut output| {
                 let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                 std::thread::spawn(move || {

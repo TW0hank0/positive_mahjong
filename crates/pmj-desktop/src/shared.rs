@@ -322,19 +322,11 @@ impl Default for ToastManager {
 }
 
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct Toast {
     level: ToastLevel,
     msg: String,
     title: Option<String>,
-}
-impl Default for Toast {
-    fn default() -> Self {
-        Self {
-            level: ToastLevel::default(),
-            msg: String::new(),
-            title: None,
-        }
-    }
 }
 
 impl From<&str> for Toast {

@@ -144,12 +144,11 @@ impl CCoreCard {
         match self {
             Self::V2Better(card) => card.card_id,
         }
-        .clone()
     }
     pub fn card_type(&self) -> CCoreCardType {
         match self {
             Self::V2Better(card) => match &card.card_type {
-                v2_better::shared::PMJCardType::Dots(num) => CCoreCardType::Dots(num.clone()),
+                v2_better::shared::PMJCardType::Dots(num) => CCoreCardType::Dots(*num),
                 v2_better::shared::PMJCardType::Flower(flower) => {
                     CCoreCardType::Flower(match flower {
                         v2_better::shared::PMJCardFlowerType::Bamboo => CCoreCardFlowerType::Bamboo,
@@ -164,9 +163,9 @@ impl CCoreCard {
                         v2_better::shared::PMJCardFlowerType::Winter => CCoreCardFlowerType::Winter,
                     })
                 }
-                v2_better::shared::PMJCardType::Line(num) => CCoreCardType::Line(num.clone()),
+                v2_better::shared::PMJCardType::Line(num) => CCoreCardType::Line(*num),
                 v2_better::shared::PMJCardType::TenThousand(num) => {
-                    CCoreCardType::TenThousand(num.clone())
+                    CCoreCardType::TenThousand(*num)
                 }
                 v2_better::shared::PMJCardType::Words(word) => CCoreCardType::Words(match word {
                     v2_better::shared::PMJCardWordsType::East => CCoreCardWordsType::East,

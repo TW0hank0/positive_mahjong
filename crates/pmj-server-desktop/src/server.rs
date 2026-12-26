@@ -409,7 +409,7 @@ impl ServerGUI {
         iced::Subscription::run_with(
             matches!(self.scene, ServerScene::V2BetterServer(_)),
             |v2_scene| {
-                let thread_v2_scene = v2_scene.clone();
+                let thread_v2_scene = *v2_scene;
                 iced::stream::channel(64, async move |mut output| {
                     let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                     std::thread::spawn(move || {
