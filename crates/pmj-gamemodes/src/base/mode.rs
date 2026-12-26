@@ -530,7 +530,8 @@ impl PositiveMahjong {
         let mut rng = rand::rng();
         self.unused_card.shuffle(&mut rng);
         // main loop
-        /* 'game:  */loop {
+        /* 'game:  */
+        loop {
             {
                 let msg = serde_json::to_string(&shared_base::ServerMessageType {
                     msg_type: shared_base::ServerMessageTypeKinds::ChangedTurn,

@@ -819,16 +819,18 @@ impl PositiveMahjong {
                 } else {
                     'wait_action: loop {
                         self.players.iter().for_each(|p| {
-                            let _ =p.player_ws.read_sender.send(());
+                            let _ = p.player_ws.read_sender.send(());
                         });
-                        loop{
+                        loop {
                             for p in self.players.iter() {
                                 if !p.player_ws.read_result_receiver.is_empty() {
                                     match p.player_ws.read_result_receiver.recv().unwrap() {
-                                        Message::Text(text)=>{
+                                        Message::Text(text) => {
                                             let msg =
-                                                serde_json::from_str::<mode_shared::ClientMessage>(&text)
-                                                    .unwrap();
+                                                serde_json::from_str::<mode_shared::ClientMessage>(
+                                                    &text,
+                                                )
+                                                .unwrap();
                                             match msg {
                                                 mode_shared::ClientMessage::GameMsg(cgm) => {
                                                     match cgm {
@@ -926,11 +928,11 @@ impl PositiveMahjong {
                                                 }
                                             }
                                         }
-                                        _=>{}
+                                        _ => {}
                                     }
                                 }
                             }
-                        };
+                        }
                     }
                 }
             }

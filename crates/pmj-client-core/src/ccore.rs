@@ -43,8 +43,11 @@ enum CTaskKinds {
 
 #[derive(Debug, Clone)]
 enum CTaskResult {
-    ReadFirstmsgResp{ player_id: u8, gamemode: pmj_shared::shared::GameModes},
-    ReadWebsocketMsgV2Better(pmj_gamemodes::v2_better::shared::ServerMessage)
+    ReadFirstmsgResp {
+        player_id: u8,
+        gamemode: pmj_shared::shared::GameModes,
+    },
+    ReadWebsocketMsgV2Better(pmj_gamemodes::v2_better::shared::ServerMessage),
 }
 
 #[derive(Debug, Clone)]
@@ -138,38 +141,47 @@ pub enum CCoreCard {
 
 impl CCoreCard {
     pub fn card_id(&self) -> u8 {
-        match self{
-            Self::V2Better(card)=>card.card_id,
-        }.clone()
-    }
-    pub fn card_type(&self)->CCoreCardType {
         match self {
-            Self::V2Better(card) => {
-                match &card.card_type {
-                    v2_better::shared::PMJCardType::Dots(num) =>CCoreCardType::Dots(num.clone()),
-                    v2_better::shared::PMJCardType::Flower(flower)=>CCoreCardType::Flower(match flower {
-                        v2_better::shared::PMJCardFlowerType::Bamboo=>CCoreCardFlowerType::Bamboo,
-                        v2_better::shared::PMJCardFlowerType::Chrysanthemum=>CCoreCardFlowerType::Chrysanthemum,
-                        v2_better::shared::PMJCardFlowerType::Fall=>CCoreCardFlowerType::Fall,
-                        v2_better::shared::PMJCardFlowerType::Orchid=>CCoreCardFlowerType::Orchid,
-                        v2_better::shared::PMJCardFlowerType::Plum=>CCoreCardFlowerType::Plum,
-                        v2_better::shared::PMJCardFlowerType::Spring=>CCoreCardFlowerType::Spring,
-                        v2_better::shared::PMJCardFlowerType::Summer=>CCoreCardFlowerType::Summer,
-                        v2_better::shared::PMJCardFlowerType::Winter=>CCoreCardFlowerType::Winter
-                    }),
-                    v2_better::shared::PMJCardType::Line(num)=>CCoreCardType::Line(num.clone()),
-                    v2_better::shared::PMJCardType::TenThousand(num) =>CCoreCardType::TenThousand(num.clone()),
-                    v2_better::shared::PMJCardType::Words(word) => CCoreCardType::Words(match word {
-                        v2_better::shared::PMJCardWordsType::East=>CCoreCardWordsType::East,
-                        v2_better::shared::PMJCardWordsType::GreenDragon=>CCoreCardWordsType::GreenDragon,
-                        v2_better::shared::PMJCardWordsType::North=>CCoreCardWordsType::North,
-                        v2_better::shared::PMJCardWordsType::RedDragon=>CCoreCardWordsType::RedDragon,
-                        v2_better::shared::PMJCardWordsType::South=>CCoreCardWordsType::South,
-                        v2_better::shared::PMJCardWordsType::West=>CCoreCardWordsType::West,
-                        v2_better::shared::PMJCardWordsType::WhiteDragon=>CCoreCardWordsType::WhiteDragon
-                    }),
+            Self::V2Better(card) => card.card_id,
+        }
+        .clone()
+    }
+    pub fn card_type(&self) -> CCoreCardType {
+        match self {
+            Self::V2Better(card) => match &card.card_type {
+                v2_better::shared::PMJCardType::Dots(num) => CCoreCardType::Dots(num.clone()),
+                v2_better::shared::PMJCardType::Flower(flower) => {
+                    CCoreCardType::Flower(match flower {
+                        v2_better::shared::PMJCardFlowerType::Bamboo => CCoreCardFlowerType::Bamboo,
+                        v2_better::shared::PMJCardFlowerType::Chrysanthemum => {
+                            CCoreCardFlowerType::Chrysanthemum
+                        }
+                        v2_better::shared::PMJCardFlowerType::Fall => CCoreCardFlowerType::Fall,
+                        v2_better::shared::PMJCardFlowerType::Orchid => CCoreCardFlowerType::Orchid,
+                        v2_better::shared::PMJCardFlowerType::Plum => CCoreCardFlowerType::Plum,
+                        v2_better::shared::PMJCardFlowerType::Spring => CCoreCardFlowerType::Spring,
+                        v2_better::shared::PMJCardFlowerType::Summer => CCoreCardFlowerType::Summer,
+                        v2_better::shared::PMJCardFlowerType::Winter => CCoreCardFlowerType::Winter,
+                    })
                 }
-            }
+                v2_better::shared::PMJCardType::Line(num) => CCoreCardType::Line(num.clone()),
+                v2_better::shared::PMJCardType::TenThousand(num) => {
+                    CCoreCardType::TenThousand(num.clone())
+                }
+                v2_better::shared::PMJCardType::Words(word) => CCoreCardType::Words(match word {
+                    v2_better::shared::PMJCardWordsType::East => CCoreCardWordsType::East,
+                    v2_better::shared::PMJCardWordsType::GreenDragon => {
+                        CCoreCardWordsType::GreenDragon
+                    }
+                    v2_better::shared::PMJCardWordsType::North => CCoreCardWordsType::North,
+                    v2_better::shared::PMJCardWordsType::RedDragon => CCoreCardWordsType::RedDragon,
+                    v2_better::shared::PMJCardWordsType::South => CCoreCardWordsType::South,
+                    v2_better::shared::PMJCardWordsType::West => CCoreCardWordsType::West,
+                    v2_better::shared::PMJCardWordsType::WhiteDragon => {
+                        CCoreCardWordsType::WhiteDragon
+                    }
+                }),
+            },
         }
     }
 }
@@ -356,19 +368,21 @@ impl ClientCore {
                 client: String::from("pmj_client"),
             })
             .unwrap();
-            match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
-                        Ok(_) => {
-                            debug!("已傳送初連結訊息，等待伺服器回應...");
-                            Result::Ok(None)
-                        }
-                        Err(e) => {
-                            warn!("error: {}", e);
-                            Result::Err(error::CCError {
-                                kind: error::CCErrKinds::FirstMsgSendError,
-                            })
-                        }
-                    }
-
+            match thread_ws
+                .write_sender
+                .send(tungstenite::Message::Text(req_text.into()))
+            {
+                Ok(_) => {
+                    debug!("已傳送初連結訊息，等待伺服器回應...");
+                    Result::Ok(None)
+                }
+                Err(e) => {
+                    warn!("error: {}", e);
+                    Result::Err(error::CCError {
+                        kind: error::CCErrKinds::FirstMsgSendError,
+                    })
+                }
+            }
         });
         self.tasks.push(ClientTask {
             kind: CTaskKinds::SendFirstMsgReq,
@@ -394,7 +408,12 @@ impl ClientCore {
                                         ) {
                                             Ok(tmsg) => {
                                                 if !tmsg.too_many_player {
-                                                    return Result::Ok(Some(CTaskResult::ReadFirstmsgResp { player_id: tmsg.player_id.unwrap(), gamemode: tmsg.gamemode }));
+                                                    return Result::Ok(Some(
+                                                        CTaskResult::ReadFirstmsgResp {
+                                                            player_id: tmsg.player_id.unwrap(),
+                                                            gamemode: tmsg.gamemode,
+                                                        },
+                                                    ));
                                                 } else {
                                                     return Result::Err(error::CCError {
                                                         kind: error::CCErrKinds::Other,
@@ -446,19 +465,21 @@ impl ClientCore {
         let thread_ws = self.ws.clone();
         let handle = thread::spawn(move || {
             loop {
-                match thread_ws.write_sender.send(tungstenite::Message::Ping(tungstenite::Bytes::new())) {
-                            Ok(_) => {
-                                thread::sleep(time::Duration::from_secs(3));
-                            }
-                            Err(e) => {
-                                error!("ping: {}", e);
-                                thread::sleep(time::Duration::from_secs(1));
-                                return Result::Err(error::CCError {
-                                    kind: error::CCErrKinds::Other,
-                                });
-                            }
-                        }
-
+                match thread_ws
+                    .write_sender
+                    .send(tungstenite::Message::Ping(tungstenite::Bytes::new()))
+                {
+                    Ok(_) => {
+                        thread::sleep(time::Duration::from_secs(3));
+                    }
+                    Err(e) => {
+                        error!("ping: {}", e);
+                        thread::sleep(time::Duration::from_secs(1));
+                        return Result::Err(error::CCError {
+                            kind: error::CCErrKinds::Other,
+                        });
+                    }
+                }
             }
         });
         self.tasks.push(ClientTask {
@@ -467,42 +488,111 @@ impl ClientCore {
         });
     }
 
-    pub fn player_game_action(
-        &mut self,
-        game_action: CCorePlayerGameActions,
-    ) {
+    pub fn player_game_action(&mut self, game_action: CCorePlayerGameActions) {
         let thread_ws = self.ws.clone();
         let thread_action = game_action.clone();
         let thread_gms = self.gamemode_state.clone();
         let handle = thread::spawn(move || {
-            let client_msg=match thread_gms{GMState::V2Better(_)=> {&pmj_gamemodes::v2_better::shared::ClientMessage::GameMsg(
-                pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(
-                    match thread_action{
-                        CCorePlayerGameActions::ConcealedKong { with, kong_card }=>{v2_better::shared::PlayerGameActions::ConcealedKong { with:(match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, match with.2 {CCoreCard::V2Better(card) =>card}), kong_card: match kong_card {CCoreCard::V2Better(card) =>card},  }}
-                        CCorePlayerGameActions::GetCard=>{v2_better::shared::PlayerGameActions::GetCard}
-                        CCorePlayerGameActions::Eat { with, eat_card }=>v2_better::shared::PlayerGameActions::Eat { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, ), eat_card: match eat_card {CCoreCard::V2Better(card) =>card},  },
-                        CCorePlayerGameActions::ExposedKong { with, kong_card }=>{v2_better::shared::PlayerGameActions::ExposedKong { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, match with.2 {CCoreCard::V2Better(card) =>card}), kong_card: match kong_card {CCoreCard::V2Better(card) =>card},  }}
-                        CCorePlayerGameActions::ReplaceFlower(card)=>{v2_better::shared::PlayerGameActions::ReplaceFlower(match card {CCoreCard::V2Better(card) =>card}, )}
-                        CCorePlayerGameActions::ThrowCard(card)=>{v2_better::shared::PlayerGameActions::ThrowCard(match card {CCoreCard::V2Better(card) =>card}, )}
-                        CCorePlayerGameActions::Triplet { with, triplet_card }=>{v2_better::shared::PlayerGameActions::Triplet { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, ), triplet_card: match triplet_card {CCoreCard::V2Better(card) =>card},  }}
-                    }
+            let client_msg = match thread_gms {
+                GMState::V2Better(_) => &pmj_gamemodes::v2_better::shared::ClientMessage::GameMsg(
+                    pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(match thread_action {
+                        CCorePlayerGameActions::ConcealedKong { with, kong_card } => {
+                            v2_better::shared::PlayerGameActions::ConcealedKong {
+                                with: (
+                                    match with.0 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.1 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.2 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                ),
+                                kong_card: match kong_card {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            }
+                        }
+                        CCorePlayerGameActions::GetCard => {
+                            v2_better::shared::PlayerGameActions::GetCard
+                        }
+                        CCorePlayerGameActions::Eat { with, eat_card } => {
+                            v2_better::shared::PlayerGameActions::Eat {
+                                with: (
+                                    match with.0 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.1 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                ),
+                                eat_card: match eat_card {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            }
+                        }
+                        CCorePlayerGameActions::ExposedKong { with, kong_card } => {
+                            v2_better::shared::PlayerGameActions::ExposedKong {
+                                with: (
+                                    match with.0 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.1 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.2 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                ),
+                                kong_card: match kong_card {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            }
+                        }
+                        CCorePlayerGameActions::ReplaceFlower(card) => {
+                            v2_better::shared::PlayerGameActions::ReplaceFlower(match card {
+                                CCoreCard::V2Better(card) => card,
+                            })
+                        }
+                        CCorePlayerGameActions::ThrowCard(card) => {
+                            v2_better::shared::PlayerGameActions::ThrowCard(match card {
+                                CCoreCard::V2Better(card) => card,
+                            })
+                        }
+                        CCorePlayerGameActions::Triplet { with, triplet_card } => {
+                            v2_better::shared::PlayerGameActions::Triplet {
+                                with: (
+                                    match with.0 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                    match with.1 {
+                                        CCoreCard::V2Better(card) => card,
+                                    },
+                                ),
+                                triplet_card: match triplet_card {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            }
+                        }
+                    }),
                 ),
-            )}
-            GMState::HomePage=>{panic!("wrong GMState::HomePage!");}
+                GMState::HomePage => {
+                    panic!("wrong GMState::HomePage!");
+                }
             };
-            let req_text =
-                serde_json::to_string(client_msg)
-                .unwrap();
-            match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
-                    Ok(_) => {
-                        Result::Ok(None)
-                    }
-                    Err(e) => {
-                        warn!("error: {}", e);
-                        Result::Err(error::CCError {
-                            kind: error::CCErrKinds::Other,
-                        })
-                    }
+            let req_text = serde_json::to_string(client_msg).unwrap();
+            match thread_ws
+                .write_sender
+                .send(tungstenite::Message::Text(req_text.into()))
+            {
+                Ok(_) => Result::Ok(None),
+                Err(e) => {
+                    warn!("error: {}", e);
+                    Result::Err(error::CCError {
+                        kind: error::CCErrKinds::Other,
+                    })
+                }
             }
         });
         self.tasks.push(ClientTask {
@@ -522,20 +612,22 @@ impl ClientCore {
                         if task_ref.handle.is_finished() {
                             let task = self.tasks.remove(task_index);
                             match task.handle.join() {
-                                Ok(task_result) => match task_result {
-                                    Ok(ctr) => match task.kind {
-                                        CTaskKinds::DoPlayerGameAction(pga) => {
-                                            info!("process_task: PGA sucessful: {:?}", pga);
-                                        }
-                                        CTaskKinds::ReadWsMsg => {
-                                            let server_msg = {
-                                                match ctr.unwrap() {
+                                Ok(task_result) => {
+                                    match task_result {
+                                        Ok(ctr) => {
+                                            match task.kind {
+                                                CTaskKinds::DoPlayerGameAction(pga) => {
+                                                    info!("process_task: PGA sucessful: {:?}", pga);
+                                                }
+                                                CTaskKinds::ReadWsMsg => {
+                                                    let server_msg = {
+                                                        match ctr.unwrap() {
                                                     CTaskResult::ReadWebsocketMsgV2Better(server_msg)=>{server_msg}
                                                     _ => { panic!("ctr not match!"); }
                                                 }
-                                            };
-                                            info!("server_msg: {:?}", server_msg);
-                                            match server_msg {
+                                                    };
+                                                    info!("server_msg: {:?}", server_msg);
+                                                    match server_msg {
                                                 pmj_gamemodes::v2_better::shared::ServerMessage::RoomMsg(room_msg) => {
                                                     match self.gamemode_state {
                                                         GMState::V2Better(ref mut state_v2) => {
@@ -603,22 +695,23 @@ impl ClientCore {
                                                             }
                                                         }
                                                     }
-                                            self.read_ws_msg();
-                                        }
-                                        CTaskKinds::SendFirstMsgReq => {
-                                            self.read_first_msg_resp();
-                                            break;
-                                        }
-                                        CTaskKinds::PingPong => {
-                                            warn!("task ping finished sucessful?");
-                                            self.ping_pong_thread();
-                                            break;
-                                        }
-                                        CTaskKinds::ReadFirstMsgResp => {
-                                            info!(
-                                                "process_task: Task(CTaskKinds::ReadFirstMsgResp) finish sucessful"
-                                            );
-                                            let player_id = {match ctr.unwrap(){
+                                                    self.read_ws_msg();
+                                                }
+                                                CTaskKinds::SendFirstMsgReq => {
+                                                    self.read_first_msg_resp();
+                                                    break;
+                                                }
+                                                CTaskKinds::PingPong => {
+                                                    warn!("task ping finished sucessful?");
+                                                    self.ping_pong_thread();
+                                                    break;
+                                                }
+                                                CTaskKinds::ReadFirstMsgResp => {
+                                                    info!(
+                                                        "process_task: Task(CTaskKinds::ReadFirstMsgResp) finish sucessful"
+                                                    );
+                                                    let player_id = {
+                                                        match ctr.unwrap(){
                                                 CTaskResult::ReadFirstmsgResp { player_id, gamemode } => {
                                                     match gamemode {
                                                         pmj_shared::shared::GameModes::V2Better => {
@@ -632,45 +725,48 @@ impl ClientCore {
                                                 _ => {
                                                     panic!("ctr not match!");
                                                 }
-                                            }};
-                                            self.gamemode_state =
-                                                GMState::V2Better(V2BetterState {
-                                                    player_id,
-                                                    cards: Vec::new(),
-                                                    player_turn: None,
-                                                    game_events: Vec::new(),
-                                                    room_msgs: Vec::new(),
-                                                });
-                                            self.ping_pong_thread();
-                                            self.read_ws_msg();
+                                            }
+                                                    };
+                                                    self.gamemode_state =
+                                                        GMState::V2Better(V2BetterState {
+                                                            player_id,
+                                                            cards: Vec::new(),
+                                                            player_turn: None,
+                                                            game_events: Vec::new(),
+                                                            room_msgs: Vec::new(),
+                                                        });
+                                                    self.ping_pong_thread();
+                                                    self.read_ws_msg();
+                                                }
+                                            }
                                         }
-                                    },
-                                    Err(e) => {
-                                        error!("task {:?}: {}", task.kind, e);
-                                        match task.kind {
-                                            CTaskKinds::DoPlayerGameAction(pga) => {
-                                                self.player_game_action(pga);
-                                                break;
-                                            }
-                                            CTaskKinds::ReadWsMsg => {
-                                                self.read_ws_msg();
-                                                break;
-                                            }
-                                            CTaskKinds::SendFirstMsgReq => {
-                                                self.send_first_msg_req();
-                                                break;
-                                            }
-                                            CTaskKinds::ReadFirstMsgResp => {
-                                                self.read_first_msg_resp();
-                                                break;
-                                            }
-                                            CTaskKinds::PingPong => {
-                                                self.ping_pong_thread();
-                                                break;
+                                        Err(e) => {
+                                            error!("task {:?}: {}", task.kind, e);
+                                            match task.kind {
+                                                CTaskKinds::DoPlayerGameAction(pga) => {
+                                                    self.player_game_action(pga);
+                                                    break;
+                                                }
+                                                CTaskKinds::ReadWsMsg => {
+                                                    self.read_ws_msg();
+                                                    break;
+                                                }
+                                                CTaskKinds::SendFirstMsgReq => {
+                                                    self.send_first_msg_req();
+                                                    break;
+                                                }
+                                                CTaskKinds::ReadFirstMsgResp => {
+                                                    self.read_first_msg_resp();
+                                                    break;
+                                                }
+                                                CTaskKinds::PingPong => {
+                                                    self.ping_pong_thread();
+                                                    break;
+                                                }
                                             }
                                         }
                                     }
-                                },
+                                }
                                 Err(e) => {
                                     error!("task {:?}: {:?}", task.kind, e);
                                     match task.kind {
@@ -716,34 +812,34 @@ impl ClientCore {
             loop {
                 match thread_ws.read_sender.send(()) {
                     Ok(_) => match thread_ws.read_result_receiver.recv() {
-                        Ok(msg) => {
-                            match msg {
-                                tungstenite::Message::Text(text) => {
-                                    match serde_json::from_str::<
-                                        pmj_gamemodes::v2_better::shared::ServerMessage,
-                                    >(text.as_ref())
-                                    {
-                                        Ok(tmsg) => {
-                                            return Result::Ok(Some(CTaskResult::ReadWebsocketMsgV2Better(tmsg)));
-                                        }
-                                        Err(e) => {
-                                            error!("read_ws_msg: {}", e);
-                                            return Result::Err(error::CCError {
-                                                kind: error::CCErrKinds::Other,
-                                            });
-                                        }
+                        Ok(msg) => match msg {
+                            tungstenite::Message::Text(text) => {
+                                match serde_json::from_str::<
+                                    pmj_gamemodes::v2_better::shared::ServerMessage,
+                                >(text.as_ref())
+                                {
+                                    Ok(tmsg) => {
+                                        return Result::Ok(Some(
+                                            CTaskResult::ReadWebsocketMsgV2Better(tmsg),
+                                        ));
+                                    }
+                                    Err(e) => {
+                                        error!("read_ws_msg: {}", e);
+                                        return Result::Err(error::CCError {
+                                            kind: error::CCErrKinds::Other,
+                                        });
                                     }
                                 }
-                                tungstenite::Message::Pong(_) => {}
-                                tungstenite::Message::Ping(_) => {}
-                                _ => {
-                                    error!("unsupport msg kind: {}", msg);
-                                    return Result::Err(error::CCError {
-                                        kind: error::CCErrKinds::Other,
-                                    });
-                                }
                             }
-                        }
+                            tungstenite::Message::Pong(_) => {}
+                            tungstenite::Message::Ping(_) => {}
+                            _ => {
+                                error!("unsupport msg kind: {}", msg);
+                                return Result::Err(error::CCError {
+                                    kind: error::CCErrKinds::Other,
+                                });
+                            }
+                        },
                         Err(e) => {
                             error!("read_ws_msg: {}", e);
                             return Result::Err(error::CCError {

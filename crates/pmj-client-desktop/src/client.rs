@@ -25,13 +25,11 @@ use tracing::{error, info, warn};
 
 use pmj_desktop::{
     circular, easing,
-    shared::{ButtonStyles, ContainerStyles, Toast, ToastManager, FONT_MATERIAL_SYMBOLS_OUTLINED},
+    shared::{ButtonStyles, ContainerStyles, FONT_MATERIAL_SYMBOLS_OUTLINED, Toast, ToastManager},
 };
 
 use pmj_client_core::{ccore, error::CCErrKinds};
-use pmj_shared::shared::{
-     FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION,
-};
+use pmj_shared::shared::{FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION};
 
 pub const MEMBER_NAME: &str = "pmj-client-desktop";
 
@@ -113,7 +111,7 @@ struct PreferredHandCards(Vec<ccore::CCoreCard>);
 impl PreferredHandCards {
     pub fn move_behind(&mut self, index: usize) {
         let card = self.0.remove(index);
-        self.0.insert(index+1, card);
+        self.0.insert(index + 1, card);
     }
     pub fn move_forward(&mut self, index: usize) {
         let card = self.0.remove(index);
@@ -293,7 +291,7 @@ impl Client {
                                     ));
                                 }
                                 Err(e) => {
-                                    home_state.try_connecting_server=false;
+                                    home_state.try_connecting_server = false;
                                     let msg = match e.kind {
                                         CCErrKinds::Url(url_err) => {
                                             format!("地址解析錯誤：{:?}", url_err)
@@ -335,15 +333,15 @@ impl Client {
                         }
                     }
                     PlayMsg::GetCard => {
-                        play_state.ccore.player_game_action(
-                            ccore::CCorePlayerGameActions::GetCard,
-                        );
+                        play_state
+                            .ccore
+                            .player_game_action(ccore::CCorePlayerGameActions::GetCard);
                     }
                     PlayMsg::ThrowCard => {
                         if play_state.selected_cards.len() == 1 {
                             play_state.ccore.player_game_action(
                                 ccore::CCorePlayerGameActions::ThrowCard(
-                                     play_state.selected_cards.get(0).unwrap().clone(),
+                                    play_state.selected_cards.get(0).unwrap().clone(),
                                 ),
                             );
                         } else {
@@ -642,7 +640,11 @@ impl Client {
                                                 .padding(5)
                                                 .width(120)
                                                 .height(160)
-                                                .push(text(card.card_type().to_string()).size(18).boxed())
+                                                .push(
+                                                    text(card.card_type().to_string())
+                                                        .size(18)
+                                                        .boxed(),
+                                                )
                                                 .push(
                                                     text(format!("第 {} 張", card.card_id()))
                                                         .height(Length::Fill)
@@ -822,27 +824,24 @@ impl Client {
         self.theme.clone()
     }
     pub fn subscription(&self) -> iced::Subscription<Message> {
-        iced::Subscription::run_with(
-            matches!(self.scene, ClientScenes::Play(_)),
-            |playing| {
-                let thread_playing = playing.clone();
-                iced::stream::channel(64, async move |mut output| {
-                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
-                    std::thread::spawn(move || {
-                        loop {
-                            let _ = tx.try_send(Message::CCoreProcessTask);
-                            let _ = tx.try_send(Message::ToastUpdate);
-                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
-                        }
-                    });
-                    while let Some(evt) = rx.next().await {
-                        if matches!(evt, Message::CCoreProcessTask) && !thread_playing {
-                        } else {
-                            let _ = output.try_send(evt);
-                        }
+        iced::Subscription::run_with(matches!(self.scene, ClientScenes::Play(_)), |playing| {
+            let thread_playing = playing.clone();
+            iced::stream::channel(64, async move |mut output| {
+                let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                std::thread::spawn(move || {
+                    loop {
+                        let _ = tx.try_send(Message::CCoreProcessTask);
+                        let _ = tx.try_send(Message::ToastUpdate);
+                        std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                     }
-                })
-            },
-        )
+                });
+                while let Some(evt) = rx.next().await {
+                    if matches!(evt, Message::CCoreProcessTask) && !thread_playing {
+                    } else {
+                        let _ = output.try_send(evt);
+                    }
+                }
+            })
+        })
     }
 }
