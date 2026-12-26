@@ -24,7 +24,6 @@ license = { workspace = true }
 [features]
 default = []
 android = []
-wasm = ["dep:console_error_panic_hook", "dep:wasm-bindgen"]
 
 [lib]
 crate-type = ["cdylib"]
@@ -32,8 +31,8 @@ name = "pmj_client_cross_lib"
 path = "rust/src/lib.rs"
 
 [dependencies]
-console_error_panic_hook = { workspace = true, optional = true }
 godot = { workspace = true }
+pmj-client-core.workspace = true
 pmj-shared = { workspace = true }
 serde_json = { workspace = true }
-wasm-bindgen = { workspace = true, optional = true }
+tracing-appender.workspace = true
