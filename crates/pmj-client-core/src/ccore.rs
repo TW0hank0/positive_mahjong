@@ -38,7 +38,7 @@ enum CTaskKinds {
     ReadFirstMsgResp,
     PingPong,
     ReadWsMsg,
-    DoPlayerGameAction(pmj_gamemodes::v2_better::shared::PlayerGameActions),
+    DoPlayerGameAction(CCorePlayerGameActions),
 }
 
 #[derive(Debug, Clone)]
@@ -219,6 +219,84 @@ impl std::fmt::Display for CCoreCardWordsType {
     }
 }
 
+#[derive(Debug, Clone)]
+pub enum CCorePlayerGameActions {
+    ///抽牌
+    GetCard,
+    ///丟牌
+    ThrowCard(CCoreCard),
+    ///吃
+    Eat {
+        with: (CCoreCard, CCoreCard),
+        eat_card: CCoreCard,
+    },
+    ///碰
+    Triplet {
+        with: (CCoreCard, CCoreCard),
+        triplet_card: CCoreCard,
+    },
+    ///明槓
+    ExposedKong {
+        with: (CCoreCard, CCoreCard, CCoreCard),
+        kong_card: CCoreCard,
+    },
+    ///暗槓
+    ConcealedKong {
+        with: (CCoreCard, CCoreCard, CCoreCard),
+        kong_card: CCoreCard,
+    },
+    ///補花
+    ReplaceFlower(CCoreCard),
+}
+
+impl CCorePlayerGameActions {
+    pub fn is_get_card(&self) -> bool {
+        matches!(self, Self::GetCard)
+    }
+    pub fn is_throw_card(&self) -> bool {
+        matches!(self, Self::ThrowCard(_))
+    }
+    pub fn is_eat(&self) -> bool {
+        matches!(
+            self,
+            Self::Eat {
+                with: _,
+                eat_card: _
+            }
+        )
+    }
+    pub fn is_triplet(&self) -> bool {
+        matches!(
+            self,
+            Self::Triplet {
+                with: _,
+                triplet_card: _
+            }
+        )
+    }
+    pub fn is_exposed_kong(&self) -> bool {
+        matches!(
+            self,
+            Self::ExposedKong {
+                with: _,
+                kong_card: _
+            }
+        )
+    }
+    pub fn is_concealed_kong(&self) -> bool {
+        matches!(
+            self,
+            Self::ConcealedKong {
+                with: _,
+                kong_card: _
+            }
+        )
+    }
+    pub fn is_replace_flower(&self) -> bool {
+        matches!(self, Self::ReplaceFlower(_))
+    }
+}
+
 impl ClientCore {
     pub fn game_state(&self) -> GMState {
         self.gamemode_state.clone()
@@ -391,15 +469,29 @@ impl ClientCore {
 
     pub fn player_game_action(
         &mut self,
-        game_action: pmj_gamemodes::v2_better::shared::PlayerGameActions,
+        game_action: CCorePlayerGameActions,
     ) {
         let thread_ws = self.ws.clone();
         let thread_action = game_action.clone();
+        let thread_gms = self.gamemode_state.clone();
         let handle = thread::spawn(move || {
+            let client_msg=match thread_gms{GMState::V2Better(_)=> {&pmj_gamemodes::v2_better::shared::ClientMessage::GameMsg(
+                pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(
+                    match thread_action{
+                        CCorePlayerGameActions::ConcealedKong { with, kong_card }=>{v2_better::shared::PlayerGameActions::ConcealedKong { with:(match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, match with.2 {CCoreCard::V2Better(card) =>card}), kong_card: match kong_card {CCoreCard::V2Better(card) =>card},  }}
+                        CCorePlayerGameActions::GetCard=>{v2_better::shared::PlayerGameActions::GetCard}
+                        CCorePlayerGameActions::Eat { with, eat_card }=>v2_better::shared::PlayerGameActions::Eat { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, ), eat_card: match eat_card {CCoreCard::V2Better(card) =>card},  },
+                        CCorePlayerGameActions::ExposedKong { with, kong_card }=>{v2_better::shared::PlayerGameActions::ExposedKong { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, match with.2 {CCoreCard::V2Better(card) =>card}), kong_card: match kong_card {CCoreCard::V2Better(card) =>card},  }}
+                        CCorePlayerGameActions::ReplaceFlower(card)=>{v2_better::shared::PlayerGameActions::ReplaceFlower(match card {CCoreCard::V2Better(card) =>card}, )}
+                        CCorePlayerGameActions::ThrowCard(card)=>{v2_better::shared::PlayerGameActions::ThrowCard(match card {CCoreCard::V2Better(card) =>card}, )}
+                        CCorePlayerGameActions::Triplet { with, triplet_card }=>{v2_better::shared::PlayerGameActions::Triplet { with: (match with.0 {CCoreCard::V2Better(card) =>card}, match with.1 {CCoreCard::V2Better(card) =>card}, ), triplet_card: match triplet_card {CCoreCard::V2Better(card) =>card},  }}
+                    }
+                ),
+            )}
+            GMState::HomePage=>{panic!("wrong GMState::HomePage!");}
+            };
             let req_text =
-                serde_json::to_string(&pmj_gamemodes::v2_better::shared::ClientMessage::GameMsg(
-                    pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(thread_action),
-                ))
+                serde_json::to_string(client_msg)
                 .unwrap();
             match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
                     Ok(_) => {

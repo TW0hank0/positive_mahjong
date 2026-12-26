@@ -336,14 +336,14 @@ impl Client {
                     }
                     PlayMsg::GetCard => {
                         play_state.ccore.player_game_action(
-                            pmj_gamemodes::v2_better::shared::PlayerGameActions::GetCard,
+                            ccore::CCorePlayerGameActions::GetCard,
                         );
                     }
                     PlayMsg::ThrowCard => {
                         if play_state.selected_cards.len() == 1 {
                             play_state.ccore.player_game_action(
-                                pmj_gamemodes::v2_better::shared::PlayerGameActions::ThrowCard(
-                                    match play_state.selected_cards.get(0).unwrap().clone() { ccore::CCoreCard::V2Better(card)=>card},
+                                ccore::CCorePlayerGameActions::ThrowCard(
+                                     play_state.selected_cards.get(0).unwrap().clone(),
                                 ),
                             );
                         } else {
