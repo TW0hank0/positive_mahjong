@@ -818,119 +818,119 @@ impl PositiveMahjong {
                     }
                 } else {
                     'wait_action: loop {
-                        let mut rtask_ids = Vec::new();
-                        for p in self.players.iter() {
-                            rtask_ids.push((p.player_id, self.msg_mgr.task_read(p.player_id)));
-                        }
-                        for (player_id, rtask_id) in rtask_ids.iter() {
-                            if self.msg_mgr.is_task_finish(rtask_id) {
-                                let tresult = match self.msg_mgr.get_task_result(rtask_id) {
-                                    MsgMgrTaskResult::Read(i) => i,
-                                    _ => {
-                                        panic!("wrong task result!")
-                                    }
-                                };
-                                let msg =
-                                    serde_json::from_str::<mode_shared::ClientMessage>(&tresult)
-                                        .unwrap();
-                                match msg {
-                                    mode_shared::ClientMessage::GameMsg(cgm) => {
-                                        match cgm {
-                                            mode_shared::ClientGameMsg::Pga(pga) => {
-                                                // 此區域只做簡易檢查
-                                                // 詳細檢查交給後面
-                                                match pga {
-                                                    PlayerGameActions::ReplaceFlower(_) => {
-                                                        if player_id == &current_turn_player_id {
-                                                            current_action = pga;
-                                                            break 'wait_action;
-                                                        } else {
-                                                            // 客戶端錯誤訊息
-                                                            //todo!("not impl yet!");
-                                                            warn!("客戶端錯誤訊息");
-                                                        }
-                                                    }
-                                                    PlayerGameActions::Triplet {
-                                                        with: _,
-                                                        triplet_card: _,
-                                                    } => {
-                                                        current_action = pga;
-                                                        current_turn_player_id = *player_id;
-                                                        break 'wait_action;
-                                                    }
-                                                    PlayerGameActions::Eat {
-                                                        with: _,
-                                                        eat_card: _,
-                                                    } => {
-                                                        if player_id == &current_turn_player_id
-                                                            && threw_card.is_some()
-                                                        {
-                                                            current_action = pga;
-                                                            break 'wait_action;
-                                                        } else {
-                                                            // 客戶端錯誤訊息
-                                                            //todo!("not impl yet!");
-                                                            warn!("客戶端錯誤訊息");
-                                                        }
-                                                    }
-                                                    PlayerGameActions::GetCard => {
-                                                        if player_id == &current_turn_player_id {
-                                                            current_action = pga;
-                                                            break 'wait_action;
-                                                        } else {
-                                                            // 客戶端錯誤訊息
-                                                            //todo!("not impl yet!");
-                                                            warn!("客戶端錯誤訊息");
-                                                        }
-                                                    }
-                                                    PlayerGameActions::ThrowCard(_card) => {
-                                                        error!("??????：應在上個if處理");
-                                                        panic!("這很奇怪");
-                                                    }
-                                                    PlayerGameActions::ExposedKong {
-                                                        with: _,
-                                                        kong_card: _,
-                                                    } => {
-                                                        if &last_turn_player_id == player_id
-                                                            && last_action.is_throw_card()
-                                                        {
-                                                            warn!("不允許的行為！");
-                                                        } else {
-                                                            current_turn_player_id = *player_id;
-                                                            current_action = pga;
-                                                            break 'wait_action;
-                                                        }
-                                                    }
-                                                    PlayerGameActions::ConcealedKong {
-                                                        with: _,
-                                                        kong_card: _,
-                                                    } => {
-                                                        if &last_turn_player_id == player_id
-                                                            && last_action.is_get_card()
-                                                        {
-                                                            current_turn_player_id = *player_id;
-                                                            current_action = pga;
-                                                            break 'wait_action;
-                                                        } else {
-                                                            warn!("不允許的行為！");
+                        self.players.iter().for_each(|p| {
+                            let _ =p.player_ws.read_sender.send(());
+                        });
+                        loop{
+                            for p in self.players.iter() {
+                                if !p.player_ws.read_result_receiver.is_empty() {
+                                    match p.player_ws.read_result_receiver.recv().unwrap() {
+                                        Message::Text(text)=>{
+                                            let msg =
+                                                serde_json::from_str::<mode_shared::ClientMessage>(&text)
+                                                    .unwrap();
+                                            match msg {
+                                                mode_shared::ClientMessage::GameMsg(cgm) => {
+                                                    match cgm {
+                                                        mode_shared::ClientGameMsg::Pga(pga) => {
+                                                            // 此區域只做簡易檢查
+                                                            // 詳細檢查交給後面
+                                                            match pga {
+                                                                PlayerGameActions::ReplaceFlower(_) => {
+                                                                    if p.player_id == current_turn_player_id {
+                                                                        current_action = pga;
+                                                                        break 'wait_action;
+                                                                    } else {
+                                                                        // 客戶端錯誤訊息
+                                                                        //todo!("not impl yet!");
+                                                                        warn!("客戶端錯誤訊息");
+                                                                    }
+                                                                }
+                                                                PlayerGameActions::Triplet {
+                                                                    with: _,
+                                                                    triplet_card: _,
+                                                                } => {
+                                                                    current_action = pga;
+                                                                    current_turn_player_id = p.player_id;
+                                                                    break 'wait_action;
+                                                                }
+                                                                PlayerGameActions::Eat {
+                                                                    with: _,
+                                                                    eat_card: _,
+                                                                } => {
+                                                                    if p.player_id == current_turn_player_id
+                                                                        && threw_card.is_some()
+                                                                    {
+                                                                        current_action = pga;
+                                                                        break 'wait_action;
+                                                                    } else {
+                                                                        // 客戶端錯誤訊息
+                                                                        //todo!("not impl yet!");
+                                                                        warn!("客戶端錯誤訊息");
+                                                                    }
+                                                                }
+                                                                PlayerGameActions::GetCard => {
+                                                                    if p.player_id == current_turn_player_id {
+                                                                        current_action = pga;
+                                                                        break 'wait_action;
+                                                                    } else {
+                                                                        // 客戶端錯誤訊息
+                                                                        //todo!("not impl yet!");
+                                                                        warn!("客戶端錯誤訊息");
+                                                                    }
+                                                                }
+                                                                PlayerGameActions::ThrowCard(_card) => {
+                                                                    error!("??????：應在上個if處理");
+                                                                    panic!("這很奇怪");
+                                                                }
+                                                                PlayerGameActions::ExposedKong {
+                                                                    with: _,
+                                                                    kong_card: _,
+                                                                } => {
+                                                                    if last_turn_player_id == p.player_id
+                                                                        && last_action.is_throw_card()
+                                                                    {
+                                                                        warn!("不允許的行為！");
+                                                                    } else {
+                                                                        current_turn_player_id = p.player_id;
+                                                                        current_action = pga;
+                                                                        break 'wait_action;
+                                                                    }
+                                                                }
+                                                                PlayerGameActions::ConcealedKong {
+                                                                    with: _,
+                                                                    kong_card: _,
+                                                                } => {
+                                                                    if last_turn_player_id == p.player_id
+                                                                        && last_action.is_get_card()
+                                                                    {
+                                                                        current_turn_player_id = p.player_id;
+                                                                        current_action = pga;
+                                                                        break 'wait_action;
+                                                                    } else {
+                                                                        warn!("不允許的行為！");
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
+                                                mode_shared::ClientMessage::RoomMsg(crm) => {
+                                                    // TODO: catch at msgmgr
+                                                    let _ = self.room_msg_send_tx.send(
+                                                        mode_shared::ServerRoomMsg::PlayerSay(
+                                                            p.player_id.clone(),
+                                                            crm,
+                                                        ),
+                                                    );
+                                                }
                                             }
                                         }
-                                    }
-                                    mode_shared::ClientMessage::RoomMsg(crm) => {
-                                        // TODO: catch at msgmgr
-                                        let _ = self.room_msg_send_tx.send(
-                                            mode_shared::ServerRoomMsg::PlayerSay(
-                                                player_id.clone(),
-                                                crm,
-                                            ),
-                                        );
+                                        _=>{}
                                     }
                                 }
                             }
-                        }
+                        };
                     }
                 }
             }

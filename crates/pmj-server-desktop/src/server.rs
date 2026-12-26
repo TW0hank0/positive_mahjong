@@ -271,7 +271,7 @@ impl ServerGUI {
                     .padding(10)
                 };
                 let rmsg_view =container(scrollable( v2_state.room_msgs.iter().enumerate().fold(
-                    Column::new().spacing(10),
+                    Column::new().width(Length::Fill).spacing(10),
                     |layout, (rmsg_num, rmsg)| {
                         let (said_player, said_text) = match rmsg {
                             pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
