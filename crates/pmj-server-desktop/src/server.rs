@@ -22,7 +22,9 @@ use std::{
 };
 
 use iced::{
-    self, Length, Task, Widget, alignment, futures::StreamExt, widget::{Column, Row, Stack, button, container, rule, scrollable, space, text, text_input},
+    self, Length, Task, Widget, alignment,
+    futures::StreamExt,
+    widget::{Column, Row, Stack, button, container, rule, scrollable, space, text, text_input},
 };
 use tracing::{info, warn};
 
@@ -116,7 +118,7 @@ impl ServerGUI {
 
     fn update(&mut self, msg: Messages) -> iced::Task<Messages> {
         match msg {
-            Messages::ToastUpdate=>{
+            Messages::ToastUpdate => {
                 self.toast.process();
             }
             Messages::Home(home_msg) => match self.scene {
@@ -246,64 +248,72 @@ impl ServerGUI {
             }
             ServerScene::V2BetterServer(ref v2_state) => {
                 let ip_bar = {
-                    container(Column::with_children([
-                        button(text(format!(
-                            "Ipv4: {}:{}",
-                            v2_state.local_ipv4_address, v2_state.ip_port
-                        )))
-                        .on_press(Messages::CopyToClipboard(format!(
-                            "{}:{}",
-                            v2_state.local_ipv4_address, v2_state.ip_port
-                        )))
-                        .boxed(),
-                        rule::horizontal(iced::Pixels::from(1.5)).boxed(),
-                        button(text(format!(
-                            "Ipv6: [{}]:{}",
-                            v2_state.local_ipv6_address, v2_state.ip_port
-                        )))
-                        .on_press(Messages::CopyToClipboard(format!(
-                            "[{}]:{}",
-                            v2_state.local_ipv6_address, v2_state.ip_port
-                        )))
-                        .boxed(),
-                    ]).spacing(3).padding(5))
+                    container(
+                        Column::with_children([
+                            button(text(format!(
+                                "Ipv4: {}:{}",
+                                v2_state.local_ipv4_address, v2_state.ip_port
+                            )))
+                            .on_press(Messages::CopyToClipboard(format!(
+                                "{}:{}",
+                                v2_state.local_ipv4_address, v2_state.ip_port
+                            )))
+                            .boxed(),
+                            rule::horizontal(iced::Pixels::from(1.5)).boxed(),
+                            button(text(format!(
+                                "Ipv6: [{}]:{}",
+                                v2_state.local_ipv6_address, v2_state.ip_port
+                            )))
+                            .on_press(Messages::CopyToClipboard(format!(
+                                "[{}]:{}",
+                                v2_state.local_ipv6_address, v2_state.ip_port
+                            )))
+                            .boxed(),
+                        ])
+                        .spacing(3)
+                        .padding(5),
+                    )
                     .style(ContainerStyles::PrimaryOutlined.style())
                     .padding(10)
                 };
-                let rmsg_view =container(scrollable( v2_state.room_msgs.iter().enumerate().fold(
-                    Column::new().spacing(10),
-                    |layout, (rmsg_num, rmsg)| {
-                        let (said_player, said_text) = match rmsg {
-                            pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
-                                said_player,
-                                said_text,
-                            ) => (format!("玩家 @{}", said_player), said_text),
-                            pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(said_text) => {
-                                (String::from("房主 @Root"), said_text)
-                            }
-                        };
+                let rmsg_view = container(
+                    scrollable(v2_state.room_msgs.iter().enumerate().fold(
+                        Column::new().width(Length::Fill).spacing(10),
+                        |layout, (rmsg_num, rmsg)| {
+                            let (said_player, said_text) = match rmsg {
+                                pmj_gamemodes::v2_better::shared::ServerRoomMsg::PlayerSay(
+                                    said_player,
+                                    said_text,
+                                ) => (format!("玩家 @{}", said_player), said_text),
+                                pmj_gamemodes::v2_better::shared::ServerRoomMsg::RootSay(
+                                    said_text,
+                                ) => (String::from("房主 @Root"), said_text),
+                            };
 
-                        layout.push(Row::with_children([
-                            text(rmsg_num)
-                                .size(18)
-                                .style(|t: &iced::Theme| {
-                                    let p = t.palette();
-                                    text::Style {
-                                        color: Some(p.primary.base.color),
-                                        ..Default::default()
-                                    }
-                                })
-                                .boxed(),
-                            text(said_player).size(16).boxed(),
-                            text("\u{e5c8}")
-                                .font(MATERIAL_SYMBOLS_OUTLINED)
-                                .size(14)
-                                .align_y(alignment::Vertical::Center)
-                                .boxed(),
-                            text(said_text).size(16).boxed(),
-                        ]))
-                    },
-                )).height(Length::FillPortion(3))).style(ContainerStyles::BackgroundOutlined.style());
+                            layout.push(Row::with_children([
+                                text(rmsg_num)
+                                    .size(18)
+                                    .style(|t: &iced::Theme| {
+                                        let p = t.palette();
+                                        text::Style {
+                                            color: Some(p.primary.base.color),
+                                            ..Default::default()
+                                        }
+                                    })
+                                    .boxed(),
+                                text(said_player).size(16).boxed(),
+                                text("\u{e5c8}")
+                                    .font(MATERIAL_SYMBOLS_OUTLINED)
+                                    .size(14)
+                                    .align_y(alignment::Vertical::Center)
+                                    .boxed(),
+                                text(said_text).size(16).boxed(),
+                            ]))
+                        },
+                    ))
+                    .height(Length::FillPortion(3)),
+                )
+                .style(ContainerStyles::BackgroundOutlined.style());
                 let rmsg_bar = {
                     Row::with_children([
                         text_input("room msg by root", &v2_state.tinput_room_msg)
@@ -328,37 +338,48 @@ impl ServerGUI {
                 };
                 let start_btn = if matches!(v2_state.game_status, GameStatus::Room) {
                     button(text("開始遊戲"))
-                        .on_press(Messages::V2Better(V2BetterMsg::StartGame)).style(ButtonStyles::PrimaryRounded.style())
+                        .on_press(Messages::V2Better(V2BetterMsg::StartGame))
+                        .style(ButtonStyles::PrimaryRounded.style())
                         .boxed()
                 } else {
                     space().boxed()
                 };
-                let player_infos = container(scrollable(v2_state.players.iter().fold(
-                    Column::new().spacing(3).push(
-                        button(text("Refresh"))
-                            .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer)).style(ButtonStyles::PrimaryRounded.style())
-                            .boxed(),
-                    ),
-                    |layout, player| {
-                        layout.push(
-                            container(
-                                Row::new()
-                                    .spacing(7)
-                                    .push(text(player.player_id).style(|theme: &iced::Theme| {
-                                        let p = theme.palette();
-                                        text::Style {
-                                            color: Some(p.primary.base.color),
-                                            ..Default::default()
-                                        }
-                                    }))
-                                    .push(text(player.player_ip_addr.to_string()).selectable(true)),
+                let player_infos = container(scrollable(
+                    v2_state.players.iter().fold(
+                        Column::new().spacing(3).push(
+                            button(text("Refresh"))
+                                .on_press(Messages::V2Better(V2BetterMsg::FetchPlayer))
+                                .style(ButtonStyles::PrimaryRounded.style())
+                                .boxed(),
+                        ),
+                        |layout, player| {
+                            layout.push(
+                                container(
+                                    Row::new()
+                                        .spacing(7)
+                                        .push(text(player.player_id).style(
+                                            |theme: &iced::Theme| {
+                                                let p = theme.palette();
+                                                text::Style {
+                                                    color: Some(p.primary.base.color),
+                                                    ..Default::default()
+                                                }
+                                            },
+                                        ))
+                                        .push(
+                                            text(player.player_ip_addr.to_string())
+                                                .selectable(true),
+                                        ),
+                                )
+                                .padding(3)
+                                .style(ContainerStyles::BackgroundOutlined.style())
+                                .boxed(),
                             )
-                            .padding(3)
-                            .style(ContainerStyles::BackgroundOutlined.style())
-                            .boxed(),
-                        )
-                    },
-                ))).padding(5).style(ContainerStyles::PrimaryOutlined.style());
+                        },
+                    ),
+                ))
+                .padding(5)
+                .style(ContainerStyles::PrimaryOutlined.style());
                 Column::with_children([
                     ip_bar.boxed(),
                     rmsg_view.boxed(),
@@ -385,9 +406,10 @@ impl ServerGUI {
     }
 
     pub fn subscription(&self) -> iced::Subscription<Messages> {
-        iced::Subscription::run_with(matches!(self.scene, ServerScene::V2BetterServer(_)),
+        iced::Subscription::run_with(
+            matches!(self.scene, ServerScene::V2BetterServer(_)),
             |v2_scene| {
-                let thread_v2_scene=v2_scene.clone();
+                let thread_v2_scene = *v2_scene;
                 iced::stream::channel(64, async move |mut output| {
                     let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                     std::thread::spawn(move || {
@@ -398,8 +420,12 @@ impl ServerGUI {
                         }
                     });
                     while let Some(evt) = rx.next().await {
-                        if matches!(evt, Messages::V2Better(V2BetterMsg::RefreshRoomMsg)) && !thread_v2_scene {} else {
-                            let _ = output.try_send(evt);}
+                        if matches!(evt, Messages::V2Better(V2BetterMsg::RefreshRoomMsg))
+                            && !thread_v2_scene
+                        {
+                        } else {
+                            let _ = output.try_send(evt);
+                        }
                     }
                 })
             },

@@ -25,13 +25,11 @@ use tracing::{error, info, warn};
 
 use pmj_desktop::{
     circular, easing,
-    shared::{ButtonStyles, ContainerStyles, Toast, ToastManager, FONT_MATERIAL_SYMBOLS_OUTLINED},
+    shared::{ButtonStyles, ContainerStyles, FONT_MATERIAL_SYMBOLS_OUTLINED, Toast, ToastManager},
 };
 
 use pmj_client_core::{ccore, error::CCErrKinds};
-use pmj_shared::shared::{
-     FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION,
-};
+use pmj_shared::shared::{FONT_MATERIAL_SYMBOLS_OUTLINED_BYTES, PROJECT_NAME, PROJECT_VERSION};
 
 pub const MEMBER_NAME: &str = "pmj-client-desktop";
 
@@ -65,7 +63,7 @@ pub struct PlayState {
     is_start: bool,
     player_id: u8,
     hand_cards: PreferredHandCards,
-    selected_cards: Vec<pmj_gamemodes::v2_better::shared::PMJCard>,
+    selected_cards: Vec<ccore::CCoreCard>,
     game_msgs: Vec<(u64, String)>,
     current_turn: Option<u8>,
     ccore: ccore::ClientCore,
@@ -108,18 +106,18 @@ pub const ALPHABET: [char; 26] = [
 ];
 
 #[derive(Debug)]
-struct PreferredHandCards(Vec<pmj_gamemodes::v2_better::shared::PMJCard>);
+struct PreferredHandCards(Vec<ccore::CCoreCard>);
 
 impl PreferredHandCards {
     pub fn move_behind(&mut self, index: usize) {
         let card = self.0.remove(index);
-        self.0.insert(index+1, card);
+        self.0.insert(index + 1, card);
     }
     pub fn move_forward(&mut self, index: usize) {
         let card = self.0.remove(index);
         self.0.insert(index - 1, card);
     }
-    pub fn update(&mut self, new: Vec<pmj_gamemodes::v2_better::shared::PMJCard>) {
+    pub fn update(&mut self, new: Vec<ccore::CCoreCard>) {
         let mut refactor_cards = Vec::new();
         for card in self.0.iter() {
             if new.contains(card) {
@@ -160,7 +158,6 @@ impl Client {
         match message {
             Message::ToastUpdate => {
                 self.toast.process();
-                // return Task::done(Message::ToastUpdate);
             }
             Message::CCoreProcessTask => {
                 {
@@ -294,7 +291,7 @@ impl Client {
                                     ));
                                 }
                                 Err(e) => {
-                                    home_state.try_connecting_server=false;
+                                    home_state.try_connecting_server = false;
                                     let msg = match e.kind {
                                         CCErrKinds::Url(url_err) => {
                                             format!("地址解析錯誤：{:?}", url_err)
@@ -336,15 +333,15 @@ impl Client {
                         }
                     }
                     PlayMsg::GetCard => {
-                        play_state.ccore.player_game_action(
-                            pmj_gamemodes::v2_better::shared::PlayerGameActions::GetCard,
-                        );
+                        play_state
+                            .ccore
+                            .player_game_action(ccore::CCorePlayerGameActions::GetCard);
                     }
                     PlayMsg::ThrowCard => {
                         if play_state.selected_cards.len() == 1 {
                             play_state.ccore.player_game_action(
-                                pmj_gamemodes::v2_better::shared::PlayerGameActions::ThrowCard(
-                                    play_state.selected_cards.get(0).unwrap().clone(),
+                                ccore::CCorePlayerGameActions::ThrowCard(
+                                    play_state.selected_cards.first().unwrap().clone(),
                                 ),
                             );
                         } else {
@@ -643,9 +640,13 @@ impl Client {
                                                 .padding(5)
                                                 .width(120)
                                                 .height(160)
-                                                .push(text(card.to_string()).size(18).boxed())
                                                 .push(
-                                                    text(format!("第 {} 張", card.card_id.clone()))
+                                                    text(card.card_type().to_string())
+                                                        .size(18)
+                                                        .boxed(),
+                                                )
+                                                .push(
+                                                    text(format!("第 {} 張", card.card_id()))
                                                         .height(Length::Fill)
                                                         .align_y(alignment::Vertical::Bottom)
                                                         .size(15)
@@ -707,9 +708,7 @@ impl Client {
                                         .boxed(),
                                     )
                                     .style(ButtonStyles::PrimaryOutlined.style())
-                                    .on_press(Message::Play(PlayMsg::ToggleSelectCard(
-                                        card_index.clone(),
-                                    )))
+                                    .on_press(Message::Play(PlayMsg::ToggleSelectCard(card_index)))
                                     .boxed(),
                                 )
                             },
@@ -823,27 +822,24 @@ impl Client {
         self.theme.clone()
     }
     pub fn subscription(&self) -> iced::Subscription<Message> {
-        iced::Subscription::run_with(
-            matches!(self.scene, ClientScenes::Play(_)),
-            |send_ccoreupdate| {
-                let thread_ccoreupdate = send_ccoreupdate.clone();
-                iced::stream::channel(64, async move |mut output| {
-                    let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
-                    std::thread::spawn(move || {
-                        loop {
-                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
-                            let _ = tx.try_send(Message::CCoreProcessTask);
-                            let _ = tx.try_send(Message::ToastUpdate);
-                        }
-                    });
-                    while let Some(evt) = rx.next().await {
-                        if matches!(evt, Message::CCoreProcessTask) && !thread_ccoreupdate {
-                        } else {
-                            let _ = output.try_send(evt);
-                        }
+        iced::Subscription::run_with(matches!(self.scene, ClientScenes::Play(_)), |playing| {
+            let thread_playing = *playing;
+            iced::stream::channel(64, async move |mut output| {
+                let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
+                std::thread::spawn(move || {
+                    loop {
+                        let _ = tx.try_send(Message::CCoreProcessTask);
+                        let _ = tx.try_send(Message::ToastUpdate);
+                        std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                     }
-                })
-            },
-        )
+                });
+                while let Some(evt) = rx.next().await {
+                    if matches!(evt, Message::CCoreProcessTask) && !thread_playing {
+                    } else {
+                        let _ = output.try_send(evt);
+                    }
+                }
+            })
+        })
     }
 }
