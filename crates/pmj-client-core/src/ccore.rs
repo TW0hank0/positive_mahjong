@@ -15,14 +15,14 @@
 
 //! pmj_client_core::client
 
-use std::{net, thread, time};
+use std::{fmt::Display, net, thread, time};
 
 use serde_json;
 use tracing::{debug, error, info, trace, warn};
 use tungstenite;
 use url;
 
-use pmj_gamemodes;
+use pmj_gamemodes::{self, v2_better};
 use pmj_shared::{self, shared::WebsocketConnection};
 
 use crate::error;
@@ -30,7 +30,7 @@ use crate::error;
 #[derive(Debug)]
 struct ClientTask {
     kind: CTaskKinds,
-    handle: thread::JoinHandle<Result<CTaskResult, error::CCError>>,
+    handle: thread::JoinHandle<Result<Option<CTaskResult>, error::CCError>>,
 }
 #[derive(Debug, Clone)]
 enum CTaskKinds {
@@ -40,11 +40,11 @@ enum CTaskKinds {
     ReadWsMsg,
     DoPlayerGameAction(pmj_gamemodes::v2_better::shared::PlayerGameActions),
 }
-#[derive(Debug, Clone, Default)]
-struct CTaskResult {
-    rfirstmsgresp_player_id: Option<u8>,
-    rfirstmsgresp_gamemode: Option<pmj_shared::shared::GameModes>,
-    read_ws_msg_v2: Option<pmj_gamemodes::v2_better::shared::ServerMessage>,
+
+#[derive(Debug, Clone)]
+enum CTaskResult {
+    ReadFirstmsgResp{ player_id: u8, gamemode: pmj_shared::shared::GameModes},
+    ReadWebsocketMsgV2Better(pmj_gamemodes::v2_better::shared::ServerMessage)
 }
 
 #[derive(Debug, Clone)]
@@ -63,7 +63,7 @@ pub struct ClientCore {
 #[derive(Debug, Clone)]
 pub struct V2BetterState {
     pub player_id: u8,
-    pub cards: Vec<pmj_gamemodes::v2_better::shared::PMJCard>,
+    pub cards: Vec<CCoreCard>,
     pub player_turn: Option<u8>,
     pub game_events: Vec<(u64, V2BetterEvents)>,
     pub room_msgs: Vec<(u64, pmj_gamemodes::v2_better::shared::ServerRoomMsg)>,
@@ -75,8 +75,148 @@ pub enum V2BetterEvents {
     GameFinish,
     ChangeTurn(u8),
     PlayerAction(u8, pmj_gamemodes::v2_better::shared::PlayerGameActions),
-    YouGetCard(pmj_gamemodes::v2_better::shared::PMJCard),
-    YouHandCardChange(Vec<pmj_gamemodes::v2_better::shared::PMJCard>),
+    YouGetCard(CCoreCard),
+    YourHandCardChange(Vec<CCoreCard>),
+}
+
+#[derive(Debug, Clone)]
+pub enum CCoreCardType {
+    ///萬
+    TenThousand(u8),
+    ///條
+    Line(u8),
+    ///筒
+    Dots(u8),
+    ///花
+    Flower(CCoreCardFlowerType),
+    ///字
+    Words(CCoreCardWordsType),
+}
+
+#[derive(Debug, Clone)]
+pub enum CCoreCardFlowerType {
+    ///春
+    Spring,
+    ///夏
+    Summer,
+    ///秋
+    Fall,
+    ///冬
+    Winter,
+    ///梅
+    Plum,
+    ///蘭
+    Orchid,
+    ///竹
+    Bamboo,
+    ///菊
+    Chrysanthemum,
+}
+
+#[derive(Debug, Clone)]
+pub enum CCoreCardWordsType {
+    ///東
+    East,
+    ///南
+    South,
+    ///西
+    West,
+    ///北
+    North,
+    ///紅中
+    RedDragon,
+    ///青發
+    GreenDragon,
+    ///白板
+    WhiteDragon,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CCoreCard {
+    V2Better(v2_better::shared::PMJCard),
+}
+
+impl CCoreCard {
+    pub fn card_id(&self) -> u8 {
+        match self{
+            Self::V2Better(card)=>card.card_id,
+        }.clone()
+    }
+    pub fn card_type(&self)->CCoreCardType {
+        match self {
+            Self::V2Better(card) => {
+                match &card.card_type {
+                    v2_better::shared::PMJCardType::Dots(num) =>CCoreCardType::Dots(num.clone()),
+                    v2_better::shared::PMJCardType::Flower(flower)=>CCoreCardType::Flower(match flower {
+                        v2_better::shared::PMJCardFlowerType::Bamboo=>CCoreCardFlowerType::Bamboo,
+                        v2_better::shared::PMJCardFlowerType::Chrysanthemum=>CCoreCardFlowerType::Chrysanthemum,
+                        v2_better::shared::PMJCardFlowerType::Fall=>CCoreCardFlowerType::Fall,
+                        v2_better::shared::PMJCardFlowerType::Orchid=>CCoreCardFlowerType::Orchid,
+                        v2_better::shared::PMJCardFlowerType::Plum=>CCoreCardFlowerType::Plum,
+                        v2_better::shared::PMJCardFlowerType::Spring=>CCoreCardFlowerType::Spring,
+                        v2_better::shared::PMJCardFlowerType::Summer=>CCoreCardFlowerType::Summer,
+                        v2_better::shared::PMJCardFlowerType::Winter=>CCoreCardFlowerType::Winter
+                    }),
+                    v2_better::shared::PMJCardType::Line(num)=>CCoreCardType::Line(num.clone()),
+                    v2_better::shared::PMJCardType::TenThousand(num) =>CCoreCardType::TenThousand(num.clone()),
+                    v2_better::shared::PMJCardType::Words(word) => CCoreCardType::Words(match word {
+                        v2_better::shared::PMJCardWordsType::East=>CCoreCardWordsType::East,
+                        v2_better::shared::PMJCardWordsType::GreenDragon=>CCoreCardWordsType::GreenDragon,
+                        v2_better::shared::PMJCardWordsType::North=>CCoreCardWordsType::North,
+                        v2_better::shared::PMJCardWordsType::RedDragon=>CCoreCardWordsType::RedDragon,
+                        v2_better::shared::PMJCardWordsType::South=>CCoreCardWordsType::South,
+                        v2_better::shared::PMJCardWordsType::West=>CCoreCardWordsType::West,
+                        v2_better::shared::PMJCardWordsType::WhiteDragon=>CCoreCardWordsType::WhiteDragon
+                    }),
+                }
+            }
+        }
+    }
+}
+
+impl Display for CCoreCardType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&match self {
+            Self::Dots(num) => {
+                format!("{}筒", num)
+            }
+            Self::Flower(flower) => flower.to_string(),
+            Self::Line(num) => {
+                format!("{}條", num)
+            }
+            Self::TenThousand(num) => {
+                format!("{}萬", num)
+            }
+            Self::Words(word) => word.to_string(),
+        })
+    }
+}
+impl Display for CCoreCardFlowerType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Spring => "春",
+            Self::Summer => "夏",
+            Self::Fall => "秋",
+            Self::Winter => "冬",
+            Self::Plum => "梅",
+            Self::Orchid => "蘭",
+            Self::Bamboo => "竹",
+            Self::Chrysanthemum => "菊",
+        })
+    }
+}
+impl std::fmt::Display for CCoreCardWordsType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::East => "東",
+            Self::South => "南",
+            Self::West => "西",
+            Self::North => "北",
+            Self::RedDragon => "中",
+            Self::GreenDragon => "青發",
+            Self::WhiteDragon => "白板",
+        })
+    }
 }
 
 impl ClientCore {
@@ -141,7 +281,7 @@ impl ClientCore {
             match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
                         Ok(_) => {
                             debug!("已傳送初連結訊息，等待伺服器回應...");
-                            Result::Ok(CTaskResult::default())
+                            Result::Ok(None)
                         }
                         Err(e) => {
                             warn!("error: {}", e);
@@ -176,11 +316,7 @@ impl ClientCore {
                                         ) {
                                             Ok(tmsg) => {
                                                 if !tmsg.too_many_player {
-                                                    return Result::Ok(CTaskResult {
-                                                        rfirstmsgresp_player_id: tmsg.player_id,
-                                                        rfirstmsgresp_gamemode: Some(tmsg.gamemode),
-                                                        ..Default::default()
-                                                    });
+                                                    return Result::Ok(Some(CTaskResult::ReadFirstmsgResp { player_id: tmsg.player_id.unwrap(), gamemode: tmsg.gamemode }));
                                                 } else {
                                                     return Result::Err(error::CCError {
                                                         kind: error::CCErrKinds::Other,
@@ -267,7 +403,7 @@ impl ClientCore {
                 .unwrap();
             match thread_ws.write_sender.send(tungstenite::Message::Text(req_text.into())) {
                     Ok(_) => {
-                        Result::Ok(CTaskResult::default())
+                        Result::Ok(None)
                     }
                     Err(e) => {
                         warn!("error: {}", e);
@@ -300,7 +436,12 @@ impl ClientCore {
                                             info!("process_task: PGA sucessful: {:?}", pga);
                                         }
                                         CTaskKinds::ReadWsMsg => {
-                                            let server_msg = ctr.read_ws_msg_v2.unwrap();
+                                            let server_msg = {
+                                                match ctr.unwrap() {
+                                                    CTaskResult::ReadWebsocketMsgV2Better(server_msg)=>{server_msg}
+                                                    _ => { panic!("ctr not match!"); }
+                                                }
+                                            };
                                             info!("server_msg: {:?}", server_msg);
                                             match server_msg {
                                                 pmj_gamemodes::v2_better::shared::ServerMessage::RoomMsg(room_msg) => {
@@ -344,15 +485,16 @@ impl ClientCore {
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::GetCard(card) => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::YouGetCard(card))
+                                                                                    V2BetterEvents::YouGetCard(CCoreCard::V2Better(card)))
                                                                             );
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::HandCardChange(hand_card) => {
+                                                                            let ccore_cards = hand_card.into_iter().map(|card|{CCoreCard::V2Better(card)}).collect::<Vec<CCoreCard>>();
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::YouHandCardChange(hand_card.clone()))
+                                                                                    V2BetterEvents::YourHandCardChange(ccore_cards.clone()))
                                                                             );
-                                                                            state_v2.cards = hand_card;
+                                                                            state_v2.cards = ccore_cards;
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::PlayerAction(player, action) => {
                                                                             state_v2.game_events.push(
@@ -384,13 +526,21 @@ impl ClientCore {
                                             info!(
                                                 "process_task: Task(CTaskKinds::ReadFirstMsgResp) finish sucessful"
                                             );
-                                            let player_id = ctr.rfirstmsgresp_player_id.unwrap();
-                                            match ctr.rfirstmsgresp_gamemode.unwrap() {
-                                                pmj_shared::shared::GameModes::V2Better => {}
-                                                _ => {
-                                                    todo!("not support yet")
+                                            let player_id = {match ctr.unwrap(){
+                                                CTaskResult::ReadFirstmsgResp { player_id, gamemode } => {
+                                                    match gamemode {
+                                                        pmj_shared::shared::GameModes::V2Better => {
+                                                            player_id
+                                                        }
+                                                        _ => {
+                                                            todo!("not support yet");
+                                                        }
+                                                    }
                                                 }
-                                            }
+                                                _ => {
+                                                    panic!("ctr not match!");
+                                                }
+                                            }};
                                             self.gamemode_state =
                                                 GMState::V2Better(V2BetterState {
                                                     player_id,
@@ -482,10 +632,7 @@ impl ClientCore {
                                     >(text.as_ref())
                                     {
                                         Ok(tmsg) => {
-                                            return Result::Ok(CTaskResult {
-                                                read_ws_msg_v2: Some(tmsg),
-                                                ..Default::default()
-                                            });
+                                            return Result::Ok(Some(CTaskResult::ReadWebsocketMsgV2Better(tmsg)));
                                         }
                                         Err(e) => {
                                             error!("read_ws_msg: {}", e);

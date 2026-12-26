@@ -65,7 +65,7 @@ pub struct PlayState {
     is_start: bool,
     player_id: u8,
     hand_cards: PreferredHandCards,
-    selected_cards: Vec<pmj_gamemodes::v2_better::shared::PMJCard>,
+    selected_cards: Vec<ccore::CCoreCard>,
     game_msgs: Vec<(u64, String)>,
     current_turn: Option<u8>,
     ccore: ccore::ClientCore,
@@ -108,7 +108,7 @@ pub const ALPHABET: [char; 26] = [
 ];
 
 #[derive(Debug)]
-struct PreferredHandCards(Vec<pmj_gamemodes::v2_better::shared::PMJCard>);
+struct PreferredHandCards(Vec<ccore::CCoreCard>);
 
 impl PreferredHandCards {
     pub fn move_behind(&mut self, index: usize) {
@@ -119,7 +119,7 @@ impl PreferredHandCards {
         let card = self.0.remove(index);
         self.0.insert(index - 1, card);
     }
-    pub fn update(&mut self, new: Vec<pmj_gamemodes::v2_better::shared::PMJCard>) {
+    pub fn update(&mut self, new: Vec<ccore::CCoreCard>) {
         let mut refactor_cards = Vec::new();
         for card in self.0.iter() {
             if new.contains(card) {
@@ -160,7 +160,6 @@ impl Client {
         match message {
             Message::ToastUpdate => {
                 self.toast.process();
-                // return Task::done(Message::ToastUpdate);
             }
             Message::CCoreProcessTask => {
                 {
@@ -344,7 +343,7 @@ impl Client {
                         if play_state.selected_cards.len() == 1 {
                             play_state.ccore.player_game_action(
                                 pmj_gamemodes::v2_better::shared::PlayerGameActions::ThrowCard(
-                                    play_state.selected_cards.get(0).unwrap().clone(),
+                                    match play_state.selected_cards.get(0).unwrap().clone() { ccore::CCoreCard::V2Better(card)=>card},
                                 ),
                             );
                         } else {
@@ -643,9 +642,9 @@ impl Client {
                                                 .padding(5)
                                                 .width(120)
                                                 .height(160)
-                                                .push(text(card.to_string()).size(18).boxed())
+                                                .push(text(card.card_type().to_string()).size(18).boxed())
                                                 .push(
-                                                    text(format!("第 {} 張", card.card_id.clone()))
+                                                    text(format!("第 {} 張", card.card_id()))
                                                         .height(Length::Fill)
                                                         .align_y(alignment::Vertical::Bottom)
                                                         .size(15)
@@ -825,19 +824,19 @@ impl Client {
     pub fn subscription(&self) -> iced::Subscription<Message> {
         iced::Subscription::run_with(
             matches!(self.scene, ClientScenes::Play(_)),
-            |send_ccoreupdate| {
-                let thread_ccoreupdate = send_ccoreupdate.clone();
+            |playing| {
+                let thread_playing = playing.clone();
                 iced::stream::channel(64, async move |mut output| {
                     let (mut tx, mut rx) = iced::futures::channel::mpsc::channel(64);
                     std::thread::spawn(move || {
                         loop {
-                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                             let _ = tx.try_send(Message::CCoreProcessTask);
                             let _ = tx.try_send(Message::ToastUpdate);
+                            std::thread::sleep(iced::time::Duration::from_secs_f32(0.05));
                         }
                     });
                     while let Some(evt) = rx.next().await {
-                        if matches!(evt, Message::CCoreProcessTask) && !thread_ccoreupdate {
+                        if matches!(evt, Message::CCoreProcessTask) && !thread_playing {
                         } else {
                             let _ = output.try_send(evt);
                         }

@@ -99,9 +99,7 @@ jobs:
       - name: Run cargo-deny
         run: |
           cargo deny fetch
-          cargo deny check ban
           cargo deny check bans
-          cargo deny check license
           cargo deny check licenses
           cargo deny check sources
           # check the advisories last, cause it often warn

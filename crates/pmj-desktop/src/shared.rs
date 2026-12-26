@@ -202,7 +202,7 @@ impl ToastManager {
     pub fn process(&mut self) {
         let mut indexes = Vec::new();
         for (index, (_toast, instant)) in self.new_toasts.iter().enumerate() {
-            if instant.elapsed() > time::Duration::from_secs(10) {
+            if instant.elapsed() > time::Duration::from_secs(7) {
                 indexes.push(index);
             }
         }
