@@ -321,8 +321,7 @@ impl Default for ToastManager {
     }
 }
 
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Toast {
     level: ToastLevel,
     msg: String,

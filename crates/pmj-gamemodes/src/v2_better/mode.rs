@@ -72,7 +72,7 @@ pub struct MessageMgr {
 impl MessageMgr {
     pub fn new(players: Vec<PMJPlayer>) -> Self {
         let (handle, task_sender) = Self::spawn_thread(players.clone());
-        
+
         Self {
             process_thread: handle,
             players,
@@ -824,7 +824,9 @@ impl PositiveMahjong {
                         loop {
                             for p in self.players.iter() {
                                 if !p.player_ws.read_result_receiver.is_empty() {
-                                    if let Message::Text(text) = p.player_ws.read_result_receiver.recv().unwrap() {
+                                    if let Message::Text(text) =
+                                        p.player_ws.read_result_receiver.recv().unwrap()
+                                    {
                                         let msg =
                                             serde_json::from_str::<mode_shared::ClientMessage>(
                                                 &text,
@@ -838,7 +840,9 @@ impl PositiveMahjong {
                                                         // 詳細檢查交給後面
                                                         match pga {
                                                             PlayerGameActions::ReplaceFlower(_) => {
-                                                                if p.player_id == current_turn_player_id {
+                                                                if p.player_id
+                                                                    == current_turn_player_id
+                                                                {
                                                                     current_action = pga;
                                                                     break 'wait_action;
                                                                 } else {
@@ -852,14 +856,16 @@ impl PositiveMahjong {
                                                                 triplet_card: _,
                                                             } => {
                                                                 current_action = pga;
-                                                                current_turn_player_id = p.player_id;
+                                                                current_turn_player_id =
+                                                                    p.player_id;
                                                                 break 'wait_action;
                                                             }
                                                             PlayerGameActions::Eat {
                                                                 with: _,
                                                                 eat_card: _,
                                                             } => {
-                                                                if p.player_id == current_turn_player_id
+                                                                if p.player_id
+                                                                    == current_turn_player_id
                                                                     && threw_card.is_some()
                                                                 {
                                                                     current_action = pga;
@@ -871,7 +877,9 @@ impl PositiveMahjong {
                                                                 }
                                                             }
                                                             PlayerGameActions::GetCard => {
-                                                                if p.player_id == current_turn_player_id {
+                                                                if p.player_id
+                                                                    == current_turn_player_id
+                                                                {
                                                                     current_action = pga;
                                                                     break 'wait_action;
                                                                 } else {
@@ -888,12 +896,14 @@ impl PositiveMahjong {
                                                                 with: _,
                                                                 kong_card: _,
                                                             } => {
-                                                                if last_turn_player_id == p.player_id
+                                                                if last_turn_player_id
+                                                                    == p.player_id
                                                                     && last_action.is_throw_card()
                                                                 {
                                                                     warn!("不允許的行為！");
                                                                 } else {
-                                                                    current_turn_player_id = p.player_id;
+                                                                    current_turn_player_id =
+                                                                        p.player_id;
                                                                     current_action = pga;
                                                                     break 'wait_action;
                                                                 }
@@ -902,10 +912,12 @@ impl PositiveMahjong {
                                                                 with: _,
                                                                 kong_card: _,
                                                             } => {
-                                                                if last_turn_player_id == p.player_id
+                                                                if last_turn_player_id
+                                                                    == p.player_id
                                                                     && last_action.is_get_card()
                                                                 {
-                                                                    current_turn_player_id = p.player_id;
+                                                                    current_turn_player_id =
+                                                                        p.player_id;
                                                                     current_action = pga;
                                                                     break 'wait_action;
                                                                 } else {

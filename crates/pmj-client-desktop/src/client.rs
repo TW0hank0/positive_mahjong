@@ -708,9 +708,7 @@ impl Client {
                                         .boxed(),
                                     )
                                     .style(ButtonStyles::PrimaryOutlined.style())
-                                    .on_press(Message::Play(PlayMsg::ToggleSelectCard(
-                                        card_index,
-                                    )))
+                                    .on_press(Message::Play(PlayMsg::ToggleSelectCard(card_index)))
                                     .boxed(),
                                 )
                             },
