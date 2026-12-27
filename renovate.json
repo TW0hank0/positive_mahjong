@@ -27,8 +27,8 @@
       "matchManagers": ["pep621"],
       "postUpgradeTasks": {
         "commands": [
-          "cd scripts && uv export --format pylock.toml -o pylock.toml && cd ..",
-          "cd scripts && uv lock && cd .."
+          "uv export --format pylock.toml -o pylock.toml --directory scripts",
+          "uv lock --directory scripts"
         ],
         "fileFilters": ["scripts/uv.lock", "scripts/pylock.toml"],
         "installTools": { "uv": {} }
