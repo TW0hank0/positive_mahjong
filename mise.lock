@@ -46,10 +46,10 @@ backend = "go:github.com/google/addlicense"
 specifiers = ["1.2.0"]
 
 [[tools."npm:@biomejs/biome"]]
-version = "2.6.11"
-aube = { path = ".mise/locks/npm-biomejs-biome/2.6.11", digest = "sha256:7fc7948faadcd60a30fbe3bd2616a5d4c12219f0456e53ddfd1657427ea8482c" }
+version = "2.6.12"
+aube = { path = ".mise/locks/npm-biomejs-biome/2.6.12", digest = "sha256:bbf87dd4c80a8c77295314b8d073bd5db31ef870d81d321904ebf450b1e23372" }
 backend = "npm:@biomejs/biome"
-specifiers = ["2.6.11"]
+specifiers = ["2.6.12"]
 
 [[tools."pypi:reuse"]]
 version = "6.3.0"
