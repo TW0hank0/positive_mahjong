@@ -75,12 +75,13 @@ pub struct V2BetterState {
 
 #[derive(Debug, Clone)]
 pub enum CCoreGameEvents {
-    GameStart,GameFinish,
+    GameStart,
+    GameFinish,
     ChangeTurn(u8),
     /* player_id, action, last_threw_card */
     PlayerAction(u8, CCorePlayerGameActions, CCoreCard),
     GetCard(CCoreCard),
-    HandCardChange(Vec<CCoreCard>)
+    HandCardChange(Vec<CCoreCard>),
 }
 
 #[derive(Debug, Clone)]
@@ -256,20 +257,13 @@ pub enum CCorePlayerGameActions {
     ///丟牌
     ThrowCard(CCoreCard),
     ///吃
-    Eat (
-        (CCoreCard, CCoreCard)
-    ),
+    Eat((CCoreCard, CCoreCard)),
     ///碰
-    Triplet (
-         (CCoreCard, CCoreCard),
-    )
-    ,
+    Triplet((CCoreCard, CCoreCard)),
     ///明槓
     ExposedKong((CCoreCard, CCoreCard, CCoreCard)),
     ///暗槓
-    ConcealedKong
-        ( (CCoreCard, CCoreCard, CCoreCard))
-    ,
+    ConcealedKong((CCoreCard, CCoreCard, CCoreCard)),
     ///補花
     ReplaceFlower(CCoreCard),
 }
@@ -282,28 +276,16 @@ impl CCorePlayerGameActions {
         matches!(self, Self::ThrowCard(_))
     }
     pub fn is_eat(&self) -> bool {
-        matches!(
-            self,
-            Self::Eat(_)
-        )
+        matches!(self, Self::Eat(_))
     }
     pub fn is_triplet(&self) -> bool {
-        matches!(
-            self,
-            Self::Triplet(_)
-        )
+        matches!(self, Self::Triplet(_))
     }
     pub fn is_exposed_kong(&self) -> bool {
-        matches!(
-            self,
-            Self::ExposedKong(_)
-        )
+        matches!(self, Self::ExposedKong(_))
     }
     pub fn is_concealed_kong(&self) -> bool {
-        matches!(
-            self,
-            Self::ConcealedKong(_)
-        )
+        matches!(self, Self::ConcealedKong(_))
     }
     pub fn is_replace_flower(&self) -> bool {
         matches!(self, Self::ReplaceFlower(_))
@@ -497,50 +479,44 @@ impl ClientCore {
             let client_msg = match thread_gms {
                 GMState::V2Better(_) => &pmj_gamemodes::v2_better::shared::ClientMessage::GameMsg(
                     pmj_gamemodes::v2_better::shared::ClientGameMsg::Pga(match thread_action {
-                        CCorePlayerGameActions::ConcealedKong (with) => {
-                            v2_better::shared::PlayerGameActions::ConcealedKong ((
-                                    match with.0 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.1 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.2 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                ))
-
+                        CCorePlayerGameActions::ConcealedKong(with) => {
+                            v2_better::shared::PlayerGameActions::ConcealedKong((
+                                match with.0 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.1 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.2 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            ))
                         }
                         CCorePlayerGameActions::GetCard => {
                             v2_better::shared::PlayerGameActions::GetCard
                         }
-                        CCorePlayerGameActions::Eat  (with) => {
-                            v2_better::shared::PlayerGameActions::Eat (
-                                (
-                                    match with.0 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.1 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                ),
-
-                                )
+                        CCorePlayerGameActions::Eat(with) => {
+                            v2_better::shared::PlayerGameActions::Eat((
+                                match with.0 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.1 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            ))
                         }
-                        CCorePlayerGameActions::ExposedKong (with) => {
-                            v2_better::shared::PlayerGameActions::ExposedKong (
-                                 (
-                                    match with.0 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.1 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.2 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                ),
-                            )
+                        CCorePlayerGameActions::ExposedKong(with) => {
+                            v2_better::shared::PlayerGameActions::ExposedKong((
+                                match with.0 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.1 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.2 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            ))
                         }
                         CCorePlayerGameActions::ReplaceFlower(card) => {
                             v2_better::shared::PlayerGameActions::ReplaceFlower(match card {
@@ -552,17 +528,15 @@ impl ClientCore {
                                 CCoreCard::V2Better(card) => card,
                             })
                         }
-                        CCorePlayerGameActions::Triplet (with) => {
-                            v2_better::shared::PlayerGameActions::Triplet (
-                                 (
-                                    match with.0 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                    match with.1 {
-                                        CCoreCard::V2Better(card) => card,
-                                    },
-                                )
-                                )
+                        CCorePlayerGameActions::Triplet(with) => {
+                            v2_better::shared::PlayerGameActions::Triplet((
+                                match with.0 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                                match with.1 {
+                                    CCoreCard::V2Better(card) => card,
+                                },
+                            ))
                         }
                     }),
                 ),
@@ -747,7 +721,7 @@ impl ClientCore {
                                                             player_turn: None,
                                                             game_events: Vec::new(),
                                                             room_msgs: Vec::new(),
-                                                            threw_cards:Vec::new(),
+                                                            threw_cards: Vec::new(),
                                                         });
                                                     self.ping_pong_thread();
                                                     self.read_ws_msg();

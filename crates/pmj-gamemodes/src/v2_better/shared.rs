@@ -94,20 +94,13 @@ pub enum PlayerGameActions {
     ///丟牌
     ThrowCard(PMJCard),
     ///吃
-    Eat (
-        (PMJCard, PMJCard)
-    ),
+    Eat((PMJCard, PMJCard)),
     ///碰
-    Triplet (
-         (PMJCard, PMJCard),
-    )
-    ,
+    Triplet((PMJCard, PMJCard)),
     ///明槓
     ExposedKong((PMJCard, PMJCard, PMJCard)),
     ///暗槓
-    ConcealedKong
-        ( (PMJCard, PMJCard, PMJCard))
-    ,
+    ConcealedKong((PMJCard, PMJCard, PMJCard)),
     ///補花
     ReplaceFlower(PMJCard),
 }
@@ -120,28 +113,16 @@ impl PlayerGameActions {
         matches!(self, Self::ThrowCard(_))
     }
     pub fn is_eat(&self) -> bool {
-        matches!(
-            self,
-            Self::Eat(_)
-        )
+        matches!(self, Self::Eat(_))
     }
     pub fn is_triplet(&self) -> bool {
-        matches!(
-            self,
-            Self::Triplet(_)
-        )
+        matches!(self, Self::Triplet(_))
     }
     pub fn is_exposed_kong(&self) -> bool {
-        matches!(
-            self,
-            Self::ExposedKong(_)
-        )
+        matches!(self, Self::ExposedKong(_))
     }
     pub fn is_concealed_kong(&self) -> bool {
-        matches!(
-            self,
-            Self::ConcealedKong(_)
-        )
+        matches!(self, Self::ConcealedKong(_))
     }
     pub fn is_replace_flower(&self) -> bool {
         matches!(self, Self::ReplaceFlower(_))

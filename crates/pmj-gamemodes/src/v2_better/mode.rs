@@ -472,7 +472,7 @@ pub struct PositiveMahjong {
     is_game_finish: bool,
     /// 未被 使用/抽取 的牌
     unused_card: Vec<PMJCard>,
-    threw_cards:Vec<PMJCard>,
+    threw_cards: Vec<PMJCard>,
     msg_mgr: MessageMgr,
     room_msg_send_rx: crossbeam::channel::Receiver<mode_shared::ServerRoomMsg>,
     pub room_msg_send_tx: crossbeam::channel::Sender<mode_shared::ServerRoomMsg>,
@@ -584,7 +584,7 @@ impl PositiveMahjong {
             room_msg_send_rx,
             room_msg_send_tx,
             room_msgs: sync::Arc::new(sync::RwLock::new(Vec::new())),
-            threw_cards:Vec::new(),
+            threw_cards: Vec::new(),
         };
         instance.room_msg_spawn();
         instance
@@ -900,7 +900,7 @@ impl PositiveMahjong {
                                                                     break 'wait_action;
                                                                 }
                                                             }
-                                                            PlayerGameActions::ConcealedKong (_) => {
+                                                            PlayerGameActions::ConcealedKong(_) => {
                                                                 if last_turn_player_id
                                                                     == p.player_id
                                                                     && last_action.is_get_card()
@@ -950,11 +950,8 @@ impl PositiveMahjong {
                 });
             }
             match current_action {
-                PlayerGameActions::ExposedKong(
-                    (ref with1, ref with2, ref with3),
-                    )
-                 => {
-                 let kong_card = self.threw_cards.last().unwrap();
+                PlayerGameActions::ExposedKong((ref with1, ref with2, ref with3)) => {
+                    let kong_card = self.threw_cards.last().unwrap();
                     for card in [with1.clone(), with2.clone(), with3.clone()] {
                         let p = self
                             .players
@@ -1109,9 +1106,11 @@ impl PositiveMahjong {
                                     serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
                                         mode_shared::ServerGameMsg::PlayerAction(
                                             player.player_id,
-                                            PlayerGameActions::ExposedKong
-                                               ( (with1.clone(), with2.clone(), with3.clone()))
-                                            ,
+                                            PlayerGameActions::ExposedKong((
+                                                with1.clone(),
+                                                with2.clone(),
+                                                with3.clone(),
+                                            )),
                                         ),
                                     ))
                                     .unwrap();
@@ -1191,10 +1190,8 @@ impl PositiveMahjong {
 
                     last_action_need_throw = true;
                 }
-                PlayerGameActions::Triplet
-                    ((ref with1, ref with2))
-                 => {
-                     let triplet_card = self.threw_cards.last().unwrap();
+                PlayerGameActions::Triplet((ref with1, ref with2)) => {
+                    let triplet_card = self.threw_cards.last().unwrap();
                     for card in [with1.clone(), with2.clone()] {
                         let p = self
                             .players
@@ -1310,9 +1307,10 @@ impl PositiveMahjong {
                                     serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
                                         mode_shared::ServerGameMsg::PlayerAction(
                                             player.player_id,
-                                            PlayerGameActions::Triplet (
-                                                 (with1.clone(), with2.clone()))
-                                            ,
+                                            PlayerGameActions::Triplet((
+                                                with1.clone(),
+                                                with2.clone(),
+                                            )),
                                         ),
                                     ))
                                     .unwrap();
@@ -1326,10 +1324,8 @@ impl PositiveMahjong {
                         }
                     }
                 }
-                PlayerGameActions::Eat (
-                     (ref with1, ref with2))
-                 => {
-                     let eat_card = self.threw_cards.last().unwrap();
+                PlayerGameActions::Eat((ref with1, ref with2)) => {
+                    let eat_card = self.threw_cards.last().unwrap();
                     for card in [with1.clone(), with2.clone()] {
                         let p = self
                             .players
@@ -1415,9 +1411,7 @@ impl PositiveMahjong {
                                     serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
                                         mode_shared::ServerGameMsg::PlayerAction(
                                             player.player_id,
-                                            PlayerGameActions::Eat
-(                                                (with1.clone(), with2.clone()))
-                                            ,
+                                            PlayerGameActions::Eat((with1.clone(), with2.clone())),
                                         ),
                                     ))
                                     .unwrap();
@@ -1481,7 +1475,7 @@ impl PositiveMahjong {
                                 card_index += 1;
                             }
                         }
-                        let threw_card=player.player_hand_cards.remove(card_index);
+                        let threw_card = player.player_hand_cards.remove(card_index);
                         self.threw_cards.push(threw_card);
                         let client_msg =
                             serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
@@ -1494,20 +1488,18 @@ impl PositiveMahjong {
                             .player_ws
                             .write_sender
                             .send(tungstenite::Message::Text(client_msg.into()));
-                        let msg =
-                            serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
-                                mode_shared::ServerGameMsg::PlayerAction(
-                                    current_turn_player_id,
-                                    mode_shared::PlayerGameActions::ThrowCard(
-                                        want_throw_card.clone(),
-                                    ),
-                                ),
-                            ))
-                            .unwrap();
+                        let msg = serde_json::to_string(&mode_shared::ServerMessage::GameMsg(
+                            mode_shared::ServerGameMsg::PlayerAction(
+                                current_turn_player_id,
+                                mode_shared::PlayerGameActions::ThrowCard(want_throw_card.clone()),
+                            ),
+                        ))
+                        .unwrap();
                         self.players.par_iter().for_each(|p| {
-                            let _ = p.player_ws.write_sender.send(tungstenite::Message::Text(
-                                msg.clone().into(),
-                            ));
+                            let _ = p
+                                .player_ws
+                                .write_sender
+                                .send(tungstenite::Message::Text(msg.clone().into()));
                         });
                         last_action_need_throw = false;
                     } else {

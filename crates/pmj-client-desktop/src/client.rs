@@ -193,13 +193,26 @@ impl Client {
                                     }
                                     play_state.game_msgs.clear();
                                     for (msgid, gmsg) in gms_v2.game_events.clone().iter() {
-                                        play_state.game_msgs.push((*msgid, match gmsg {
-                                            ccore::CCoreGameEvents::ChangeTurn(turn_player) => {format!("Turn: {}", turn_player)}
-                                            ccore::CCoreGameEvents::GameStart => {"Game Start".to_string()}
-                                            ccore::CCoreGameEvents::GameFinish=>{"Game Finish".to_string()}
-                                            ccore::CCoreGameEvents::GetCard(card) => {format!("Get card: {:?}", card)}
-                                            _ => {format!("{:?}",gmsg)}
-                                        }));
+                                        play_state.game_msgs.push((
+                                            *msgid,
+                                            match gmsg {
+                                                ccore::CCoreGameEvents::ChangeTurn(turn_player) => {
+                                                    format!("Turn: {}", turn_player)
+                                                }
+                                                ccore::CCoreGameEvents::GameStart => {
+                                                    "Game Start".to_string()
+                                                }
+                                                ccore::CCoreGameEvents::GameFinish => {
+                                                    "Game Finish".to_string()
+                                                }
+                                                ccore::CCoreGameEvents::GetCard(card) => {
+                                                    format!("Get card: {:?}", card)
+                                                }
+                                                _ => {
+                                                    format!("{:?}", gmsg)
+                                                }
+                                            },
+                                        ));
                                     }
                                 }
                             }
@@ -355,12 +368,13 @@ impl Client {
                             self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 1, does nothing!")).set_warning());
                         }
                     }
-                    PlayMsg::EatCard =>{
+                    PlayMsg::EatCard => {
                         if play_state.selected_cards.len() == 2 {
                             play_state.ccore.player_game_action(
-                                ccore::CCorePlayerGameActions::Eat(
-                                     (play_state.selected_cards.first().unwrap().clone(),play_state.selected_cards.get(1).unwrap().clone()),
-                                ),
+                                ccore::CCorePlayerGameActions::Eat((
+                                    play_state.selected_cards.first().unwrap().clone(),
+                                    play_state.selected_cards.get(1).unwrap().clone(),
+                                )),
                             );
                         } else {
                             self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 2, does nothing!")).set_warning());
