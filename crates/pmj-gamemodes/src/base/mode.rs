@@ -268,16 +268,10 @@ pub fn main_base(gui_mode: bool) -> Option<Arc<RwLock<crate::base::mode::Positiv
                 }
             }
         }
-        'join_servers: loop {
-            match servers.pop() {
-                Some(server) => {
-                    let thread_result = server.join();
+        while let Some(server) = servers.pop() {
+                let thread_result = server.join();
                     debug!("thread_result: {:?}", thread_result);
-                }
-                None => {
-                    break 'join_servers;
-                }
-            }
+
         }
         None
     }

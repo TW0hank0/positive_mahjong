@@ -415,17 +415,10 @@ pub fn main_v2_better(
                 }
             }
         }
-        'join_servers: loop {
-            match servers.pop() {
-                Some(server) => {
-                    let thread_result = server.join();
+        while let Some(server) = servers.pop() {
+                let thread_result = server.join();
                     debug!("thread_result: {:?}", thread_result);
-                }
-                None => {
-                    break 'join_servers;
-                }
             }
-        }
         None
     }
 }
@@ -824,8 +817,8 @@ impl PositiveMahjong {
                         });
                         loop {
                             for p in self.players.iter() {
-                                if !p.player_ws.read_result_receiver.is_empty() {
-                                    if let Message::Text(text) =
+                                if !p.player_ws.read_result_receiver.is_empty()
+                                    && let Message::Text(text) =
                                         p.player_ws.read_result_receiver.recv().unwrap()
                                     {
                                         let msg =
@@ -928,7 +921,6 @@ impl PositiveMahjong {
                                             }
                                         }
                                     }
-                                }
                             }
                         }
                     }
