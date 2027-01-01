@@ -226,7 +226,7 @@ impl ToastManager {
             self.toasts.push(t);
         }
     }
-    pub fn view<'a, Message:'a>(&self) -> impl iced::Widget<Message> {
+    pub fn view<'a, Message: 'a>(&self) -> impl iced::Widget<Message> {
         if !self.new_toasts.is_empty() {
             let mut reverse_toasts = self.new_toasts.clone();
             reverse_toasts.reverse();

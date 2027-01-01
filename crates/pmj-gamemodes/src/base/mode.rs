@@ -269,9 +269,8 @@ pub fn main_base(gui_mode: bool) -> Option<Arc<RwLock<crate::base::mode::Positiv
             }
         }
         while let Some(server) = servers.pop() {
-                let thread_result = server.join();
-                    debug!("thread_result: {:?}", thread_result);
-
+            let thread_result = server.join();
+            debug!("thread_result: {:?}", thread_result);
         }
         None
     }
