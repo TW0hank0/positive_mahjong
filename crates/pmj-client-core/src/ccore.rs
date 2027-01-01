@@ -68,18 +68,17 @@ pub struct V2BetterState {
     pub player_id: u8,
     pub cards: Vec<CCoreCard>,
     pub player_turn: Option<u8>,
-    pub game_events: Vec<(u64, V2BetterEvents)>,
+    pub game_events: Vec<(u64, CCoreGameEvents)>,
     pub room_msgs: Vec<(u64, pmj_gamemodes::v2_better::shared::ServerRoomMsg)>,
 }
 
 #[derive(Debug, Clone)]
-pub enum V2BetterEvents {
-    GameStart,
-    GameFinish,
+pub enum CCoreGameEvents {
+    GameStart,GameFinish,
     ChangeTurn(u8),
-    PlayerAction(u8, pmj_gamemodes::v2_better::shared::PlayerGameActions),
-    YouGetCard(CCoreCard),
-    YourHandCardChange(Vec<CCoreCard>),
+    PlayerAction(u8, CCorePlayerGameActions),
+    GetCard(CCoreCard),
+    HandCardChange(Vec<CCoreCard>)
 }
 
 #[derive(Debug, Clone)]
@@ -648,13 +647,13 @@ impl ClientCore {
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::GameStart => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::GameStart)
+                                                                                    CCoreGameEvents::GameStart)
                                                                             );
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::ChangedTurn(player_turn) => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::ChangeTurn(player_turn))
+                                                                                    CCoreGameEvents::ChangeTurn(player_turn))
                                                                             );
                                                                             state_v2.player_turn = Some(player_turn);
                                                                         }
@@ -662,27 +661,49 @@ impl ClientCore {
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::GameFinish => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::GameFinish)
+                                                                                    CCoreGameEvents::GameFinish)
                                                                             );
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::GetCard(card) => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::YouGetCard(CCoreCard::V2Better(card)))
+                                                                                    CCoreGameEvents::GetCard(CCoreCard::V2Better(card)))
                                                                             );
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::HandCardChange(hand_card) => {
                                                                             let ccore_cards = hand_card.into_iter().map(|card|{CCoreCard::V2Better(card)}).collect::<Vec<CCoreCard>>();
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::YourHandCardChange(ccore_cards.clone()))
+                                                                                    CCoreGameEvents::HandCardChange(ccore_cards.clone()))
                                                                             );
                                                                             state_v2.cards = ccore_cards;
                                                                         }
                                                                         pmj_gamemodes::v2_better::shared::ServerGameMsg::PlayerAction(player, action) => {
                                                                             state_v2.game_events.push(
                                                                                 ((state_v2.game_events.len() as u64) +1,
-                                                                                    V2BetterEvents::PlayerAction(player, action))
+                                                                                    CCoreGameEvents::PlayerAction(player, match action {
+                                                                                        v2_better::shared::PlayerGameActions::ConcealedKong { with, kong_card } => {
+                                                                                            CCorePlayerGameActions::ConcealedKong { with: (CCoreCard::V2Better(with.0), CCoreCard::V2Better(with.1), CCoreCard::V2Better(with.2)), kong_card: CCoreCard::V2Better(kong_card) }
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::Eat { with, eat_card }=>{
+                                                                                            CCorePlayerGameActions::Eat { with: (CCoreCard::V2Better(with.0), CCoreCard::V2Better(with.1)), eat_card: CCoreCard::V2Better(eat_card) }
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::ExposedKong { with, kong_card }=>{
+                                                                                            CCorePlayerGameActions::ExposedKong { with: (CCoreCard::V2Better(with.0),CCoreCard::V2Better(with.1),CCoreCard::V2Better(with.2)), kong_card: CCoreCard::V2Better(kong_card) }
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::GetCard=>{
+                                                                                            CCorePlayerGameActions::GetCard
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::ReplaceFlower(card)=>{
+                                                                                            CCorePlayerGameActions::ReplaceFlower(CCoreCard::V2Better(card))
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::ThrowCard(card)=>{
+                                                                                            CCorePlayerGameActions::ThrowCard(CCoreCard::V2Better(card))
+                                                                                        }
+                                                                                        v2_better::shared::PlayerGameActions::Triplet { with, triplet_card }=>{
+                                                                                            CCorePlayerGameActions::Triplet { with: (CCoreCard::V2Better(with.0), CCoreCard::V2Better(with.1)), triplet_card: CCoreCard::V2Better(triplet_card) }
+                                                                                        }
+                                                                                    }))
                                                                             );
                                                                         }
                                                                     }

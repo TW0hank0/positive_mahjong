@@ -176,7 +176,7 @@ impl Client {
                                     play_state.player_id = gms_v2.player_id;
                                     if (!play_state.is_start)
                                         && gms_v2.game_events.iter().any(|(_, event)| {
-                                            matches!(event, ccore::V2BetterEvents::GameStart)
+                                            matches!(event, ccore::CCoreGameEvents::GameStart)
                                         })
                                     {
                                         play_state.is_start = true;
