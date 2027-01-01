@@ -26,7 +26,7 @@
 "pypi:ruff" = "0.17.8"
 "pypi:ty" = "1.5.0"
 "pypi:reuse[extras=charset-normalizer]" = "6.3.0"
-"pypi:tombi" = "1.12.7"
+"pypi:tombi" = "1.12.10"
 "go:github.com/google/addlicense" = "1.2.0"
 
 [settings]
