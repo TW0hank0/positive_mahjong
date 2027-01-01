@@ -226,7 +226,7 @@ impl ToastManager {
             self.toasts.push(t);
         }
     }
-    pub fn view<'a, Message: 'static>(&self) -> impl iced::Widget<Message> {
+    pub fn view<'a, Message: 'a>(&self) -> impl iced::Widget<Message> {
         if !self.new_toasts.is_empty() {
             let mut reverse_toasts = self.new_toasts.clone();
             reverse_toasts.reverse();
@@ -241,7 +241,7 @@ impl ToastManager {
                         layout = layout.push(text(toast.msg).size(22));
                         layout
                     };
-                    let timeleft = Row::new()
+                    let timeleft: iced::Element<'a, Message> = Row::new()
                         .padding(3)
                         .spacing(5)
                         .push(
@@ -374,7 +374,7 @@ pub enum ToastLevel {
     Error,
 }
 
-pub fn title_bar<'a, Message: 'static>(crate_name: &str) -> impl iced::Widget<Message> {
+pub fn title_bar<'a, Message: 'a>(crate_name: &'a str) -> impl iced::Widget<Message> {
     Column::with_children([
         Row::with_children([
             text(pmj_shared::shared::PROJECT_NAME)

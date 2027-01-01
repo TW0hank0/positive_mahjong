@@ -95,6 +95,7 @@ pub enum ConnectingMsg {
 pub enum PlayMsg {
     GetCard,
     ThrowCard,
+    EatCard,
     ToggleSelectCard(usize),
     PrefCardMoveBehind(usize),
     PrefCardMoveForward(usize),
@@ -176,7 +177,7 @@ impl Client {
                                     play_state.player_id = gms_v2.player_id;
                                     if (!play_state.is_start)
                                         && gms_v2.game_events.iter().any(|(_, event)| {
-                                            matches!(event, ccore::V2BetterEvents::GameStart)
+                                            matches!(event, ccore::CCoreGameEvents::GameStart)
                                         })
                                     {
                                         play_state.is_start = true;
@@ -192,7 +193,26 @@ impl Client {
                                     }
                                     play_state.game_msgs.clear();
                                     for (msgid, gmsg) in gms_v2.game_events.clone().iter() {
-                                        play_state.game_msgs.push((*msgid, format!("{:?}", gmsg)));
+                                        play_state.game_msgs.push((
+                                            *msgid,
+                                            match gmsg {
+                                                ccore::CCoreGameEvents::ChangeTurn(turn_player) => {
+                                                    format!("Turn: {}", turn_player)
+                                                }
+                                                ccore::CCoreGameEvents::GameStart => {
+                                                    "Game Start".to_string()
+                                                }
+                                                ccore::CCoreGameEvents::GameFinish => {
+                                                    "Game Finish".to_string()
+                                                }
+                                                ccore::CCoreGameEvents::GetCard(card) => {
+                                                    format!("Get card: {:?}", card)
+                                                }
+                                                _ => {
+                                                    format!("{:?}", gmsg)
+                                                }
+                                            },
+                                        ));
                                     }
                                 }
                             }
@@ -345,7 +365,19 @@ impl Client {
                                 ),
                             );
                         } else {
-                            self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 1, does nothing!")).set_error());
+                            self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 1, does nothing!")).set_warning());
+                        }
+                    }
+                    PlayMsg::EatCard => {
+                        if play_state.selected_cards.len() == 2 {
+                            play_state.ccore.player_game_action(
+                                ccore::CCorePlayerGameActions::Eat((
+                                    play_state.selected_cards.first().unwrap().clone(),
+                                    play_state.selected_cards.get(1).unwrap().clone(),
+                                )),
+                            );
+                        } else {
+                            self.toast.add(Toast::new(String::from("ThrowCard: play_state.selected_cards.len() != 2, does nothing!")).set_warning());
                         }
                     }
                     PlayMsg::PrefCardMoveBehind(index) => {
@@ -621,6 +653,10 @@ impl Client {
                                 .boxed(),
                             button("ThrowCard")
                                 .on_press(Message::Play(PlayMsg::ThrowCard))
+                                .style(ButtonStyles::PrimaryRounded.style())
+                                .boxed(),
+                            button("EatCard")
+                                .on_press(Message::Play(PlayMsg::EatCard))
                                 .style(ButtonStyles::PrimaryRounded.style())
                                 .boxed(),
                         ])

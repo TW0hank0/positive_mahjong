@@ -49,6 +49,7 @@ path = [
     "mise.toml",
     "mise.lock",
     "biome.jsonc",
+    "rustfmt.toml"
 ]
 precedence = "override"
 
